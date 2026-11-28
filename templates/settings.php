@@ -117,7 +117,7 @@ if ( isset( $_POST['emeacc_peppol_nonce'] )
     if ( ! empty( $_POST['peppol_imap_clear_password'] ) ) {
         $peppol['imap_password'] = '';
     } elseif ( $new_password !== '' ) {
-        $peppol['imap_password'] = mb_substr( $new_password, 0, 255 );
+        $peppol['imap_password'] = $new_password;
     }
 
     $mode = sanitize_key( $_POST['peppol_initial_sync_mode'] ?? 'now' );
@@ -524,7 +524,7 @@ $api_configured  = ! empty( $einvoice_status['api_configured'] );
 $imap_configured = ! empty( $imap_status['configured'] );
 
 $masked_key  = $pp['api_key'] !== '' ? str_repeat( '•', 8 ) . substr( $pp['api_key'], -4 ) : '';
-$masked_imap = $pp['imap_password'] !== '' ? str_repeat( '•', 8 ) . substr( $pp['imap_password'], -4 ) : '';
+$masked_imap = $pp['imap_password'] !== '' ? str_repeat( '•', 8 ) : '';
 ?>
 
 <!-- ══════════════════════════════════════════════════════════════════════
@@ -544,11 +544,12 @@ $masked_imap = $pp['imap_password'] !== '' ? str_repeat( '•', 8 ) . substr( $p
     <th><?php esc_html_e( 'API-key', 'eme-accounting' ); ?></th>
     <td>
         <?php if ( $pp['api_key'] !== '' ): ?>
-            <p><code><?php echo esc_html( $masked_key ); ?></code></p>
+            <p><code><?php echo esc_html( $masked_key ); ?></code>
             <label>
                 <input type="checkbox" name="peppol_clear_api_key" value="1">
                 <?php esc_html_e( 'API-key verwijderen', 'eme-accounting' ); ?>
             </label>
+            </p>
             <p class="description"><?php esc_html_e( 'Laat het veld hieronder leeg om de bestaande key te bewaren.', 'eme-accounting' ); ?></p>
         <?php endif; ?>
         <input type="password" name="peppol_api_key" value="" autocomplete="new-password" style="min-width:340px"
@@ -687,11 +688,12 @@ $masked_imap = $pp['imap_password'] !== '' ? str_repeat( '•', 8 ) . substr( $p
     <th><?php esc_html_e( 'Wachtwoord', 'eme-accounting' ); ?></th>
     <td>
         <?php if ( $pp['imap_password'] !== '' ): ?>
-            <p><code><?php echo esc_html( $masked_imap ); ?></code></p>
+            <p><code><?php echo esc_html( $masked_imap ); ?></code>
             <label>
                 <input type="checkbox" name="peppol_imap_clear_password" value="1">
                 <?php esc_html_e( 'Wachtwoord verwijderen', 'eme-accounting' ); ?>
             </label>
+            </p>
             <p class="description"><?php esc_html_e( 'Laat het veld hieronder leeg om het bestaande wachtwoord te bewaren.', 'eme-accounting' ); ?></p>
         <?php endif; ?>
         <input type="password" name="peppol_imap_password" value="" autocomplete="new-password" style="min-width:320px"
