@@ -115,18 +115,17 @@ class Peppol {
         if ( ! in_array( $type, self::DOCUMENT_TYPES, true ) ) {
             $type = '';
         }
-        $booking_status = isset( $_POST['booking_status'] ) && $_POST['booking_status'] !== '' ? sanitize_key( eme_sanitize_request( $_POST['booking_status'] ) ) : ''; //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-        if ( ! in_array( $booking_status, [ 'unbooked', 'booked', 'paid' ], true ) ) {
-            $booking_status = '';
+        $status = isset( $_POST['status'] ) && $_POST['status'] !== '' ? sanitize_key( eme_sanitize_request( $_POST['status'] ) ) : ''; //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        if ( ! in_array( $status, [ 'new', 'booked', 'paid', 'error', 'deleted' ], true ) ) {
+            $status = '';
         }
 
         $args = [
-            'search'         => isset( $_POST['search'] ) && $_POST['search'] !== '' ? eme_sanitize_request( $_POST['search'] ) : '', //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-            'document_type'  => $type,
-            'status'         => isset( $_POST['status'] ) && $_POST['status'] !== '' ? sanitize_key( eme_sanitize_request( $_POST['status'] ) ) : '', //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-            'booking_status' => $booking_status,
-            'peppol_status'  => $peppol_status,
-            'daterange'      => isset( $_POST['daterange'] ) && $_POST['daterange'] !== '' ? eme_sanitize_request( $_POST['daterange'] ) : '', //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+            'search'        => isset( $_POST['search'] ) && $_POST['search'] !== '' ? eme_sanitize_request( $_POST['search'] ) : '', //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+            'document_type' => $type,
+            'status'        => $status,
+            'peppol_status' => $peppol_status,
+            'daterange'     => isset( $_POST['daterange'] ) && $_POST['daterange'] !== '' ? eme_sanitize_request( $_POST['daterange'] ) : '', //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
         ];
 
         [ $where_sql, $prepare ] = self::build_where( $args );
@@ -157,6 +156,7 @@ class Peppol {
             $row->due_date_display     = $row->due_date ? eme_localized_date( $row->due_date . 'UTC', EME_TIMEZONE ) : '';
             $row->received_at_display  = $row->received_at ? eme_localized_datetime( $row->received_at . 'UTC', EME_TIMEZONE ) : '';
             $row->journal_edit_url     = ! empty( $row->journal_id ) ? admin_url( 'admin.php?page=emeaccounting-journal&edit=' . (int) $row->journal_id ) : '';
+            $row->status               = self::display_status( $row );
             $row->booking_status       = self::booking_state( $row );
             $row->payment_qr_available = EpcQr::is_payable( $row ) ? 1 : 0;
             $row->deleted_at_display   = ! empty( $row->deleted_at ) ? eme_localized_date( $row->deleted_at . 'UTC', EME_TIMEZONE ) : '';
@@ -213,6 +213,7 @@ class Peppol {
         $row->received_at_display  = $row->received_at ? eme_localized_datetime( $row->received_at . 'UTC', EME_TIMEZONE ) : '';
         $row->fetched_at_display   = $row->fetched_at ? eme_localized_datetime( $row->fetched_at . 'UTC', EME_TIMEZONE ) : '';
         $row->journal_edit_url = ! empty( $row->journal_id ) ? admin_url( 'admin.php?page=emeaccounting-journal&edit=' . (int) $row->journal_id ) : '';
+        $row->status           = self::display_status( $row );
         $row->booking_status   = self::booking_state( $row );
         $row->payment_qr       = EpcQr::for_document( $row );
         $row->deleted_at_display = ! empty( $row->deleted_at ) ? eme_localized_date( $row->deleted_at . 'UTC', EME_TIMEZONE ) : '';
@@ -376,6 +377,8 @@ class Peppol {
         }
         $reference = mb_substr( $reference, 0, 100 );
 
+        $is_reconciled = (int) (bool) eme_sanitize_request( $_POST['is_reconciled'] ?? 1 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+
         $force_create = (int) eme_sanitize_request( $_POST['force_create'] ?? 0 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
         if ( ! $force_create ) {
             $candidates = self::booking_candidates( $row, $account_id, $amount );
@@ -401,7 +404,7 @@ class Peppol {
             'vat_amount'              => $vat_amount,
             'counterparty_vat_number' => mb_substr( (string) $row->vendor_tax_id, 0, 100 ),
             'counterparty_name'       => mb_substr( (string) $row->vendor_name, 0, 150 ),
-            'is_reconciled'           => 0,
+            'is_reconciled'           => $is_reconciled,
             'notes'                   => sprintf( 'Peppol document: %s', (string) $row->document_id ),
         ] );
         if ( is_wp_error( $journal_id ) ) {
@@ -690,6 +693,19 @@ class Peppol {
             return 'unbooked';
         }
         return ! empty( $row->journal_is_reconciled ) ? 'paid' : 'booked';
+    }
+
+    private static function display_status( object $row ): string {
+        if ( (string) ( $row->processing_status ?? '' ) === 'deleted' ) {
+            return 'deleted';
+        }
+        if ( ! empty( $row->journal_id ) ) {
+            return ! empty( $row->journal_is_reconciled ) ? 'paid' : 'booked';
+        }
+        if ( (string) ( $row->processing_status ?? '' ) === 'error' ) {
+            return 'error';
+        }
+        return 'new';
     }
 
     private static function booking_amount( object $row ): float {
@@ -983,20 +999,31 @@ class Peppol {
             $prepare[] = $args['document_type'];
         }
         if ( ! empty( $args['status'] ) ) {
-            $where[]   = 'd.processing_status = %s';
-            $prepare[] = $args['status'];
+            switch ( $args['status'] ) {
+                case 'deleted':
+                    $where[] = "d.processing_status = 'deleted'";
+                    break;
+                case 'paid':
+                    $where[] = "d.processing_status <> 'deleted'";
+                    $where[] = 'd.journal_id IS NOT NULL AND j.is_reconciled = 1';
+                    break;
+                case 'booked':
+                    $where[] = "d.processing_status <> 'deleted'";
+                    $where[] = 'd.journal_id IS NOT NULL AND ( j.is_reconciled = 0 OR j.is_reconciled IS NULL )';
+                    break;
+                case 'error':
+                    $where[] = "d.processing_status = 'error' AND d.journal_id IS NULL";
+                    break;
+                case 'new':
+                    $where[] = "d.processing_status = 'new' AND d.journal_id IS NULL";
+                    break;
+                default:
+                    $where[] = "d.processing_status <> 'deleted'";
+                    break;
+            }
         } else {
             // Soft-deleted documents are hidden unless explicitly filtered.
             $where[] = "d.processing_status <> 'deleted'";
-        }
-        if ( ! empty( $args['booking_status'] ) ) {
-            if ( $args['booking_status'] === 'paid' ) {
-                $where[] = 'd.journal_id IS NOT NULL AND j.is_reconciled = 1';
-            } elseif ( $args['booking_status'] === 'booked' ) {
-                $where[] = 'd.journal_id IS NOT NULL AND ( j.is_reconciled = 0 OR j.is_reconciled IS NULL )';
-            } else {
-                $where[] = 'd.journal_id IS NULL';
-            }
         }
         if ( ! empty( $args['peppol_status'] ) ) {
             $where[]   = 'd.peppol_status = %s';

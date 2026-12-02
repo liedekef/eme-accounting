@@ -132,14 +132,10 @@ foreach ( EMEAccounting\Accounts::get_all() as $acc ) {
     <select id="peppol-status-filter">
         <option value=""><?php esc_html_e( 'Alle statussen', 'eme-accounting' ); ?></option>
         <option value="new"><?php esc_html_e( 'Nieuw', 'eme-accounting' ); ?></option>
+        <option value="booked"><?php esc_html_e( 'Geboekt', 'eme-accounting' ); ?></option>
+        <option value="paid"><?php esc_html_e( 'Betaald', 'eme-accounting' ); ?></option>
         <option value="error"><?php esc_html_e( 'Fout', 'eme-accounting' ); ?></option>
         <option value="deleted"><?php esc_html_e( 'Verwijderd', 'eme-accounting' ); ?></option>
-    </select>
-    <select id="peppol-booking-filter">
-        <option value=""><?php esc_html_e( 'Alle boekingen', 'eme-accounting' ); ?></option>
-        <option value="unbooked"><?php esc_html_e( 'Niet geboekt', 'eme-accounting' ); ?></option>
-        <option value="booked"><?php esc_html_e( 'Geboekt, niet betaald', 'eme-accounting' ); ?></option>
-        <option value="paid"><?php esc_html_e( 'Betaald', 'eme-accounting' ); ?></option>
     </select>
     <input type='text' id='peppol-daterange-filter' name='peppol-daterange-filter' placeholder='<?php esc_attr_e( 'Filter op factuurdatum', 'eme-accounting' ); ?>' data-autoclose='false' data-range='true' data-multiple-separator=' -- ' data-date='' style='width: 22ch;' class='eme_formfield_fdate'>
     <button type="button" id="peppol-filter-apply" class="button"><?php esc_html_e( 'Filteren', 'eme-accounting' ); ?></button>
@@ -193,6 +189,13 @@ foreach ( EMEAccounting\Accounts::get_all() as $acc ) {
                 <label><?php esc_html_e( 'Rekeningstelsel', 'eme-accounting' ); ?> *</label>
                 <select name="coa_id" id="peppol-booking-coa" required class="eme_snapselect" data-live-search="true">
                     <option value=""><?php esc_html_e( '— Kies rubriek —', 'eme-accounting' ); ?></option>
+                </select>
+            </div>
+            <div class="eme-acc-field">
+                <label><?php esc_html_e( 'Vereffend?', 'eme-accounting' ); ?></label>
+                <select name="is_reconciled">
+                    <option value="0"><?php esc_html_e( 'Nee', 'eme-accounting' ); ?></option>
+                    <option value="1" selected><?php esc_html_e( 'Ja', 'eme-accounting' ); ?></option>
                 </select>
             </div>
         </div>

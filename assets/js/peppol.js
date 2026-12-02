@@ -47,21 +47,17 @@
         if (status === 'deleted') {
             return '<span class="eme-acc-tag eme-acc-ignored">Verwijderd</span>';
         }
+        if (status === 'paid') {
+            return '<span class="eme-acc-tag eme-acc-reconciled">Geboekt en betaald</span>';
+        }
+        if (status === 'booked') {
+            return '<span class="eme-acc-tag eme-acc-pending">Geboekt, nog niet betaald</span>';
+        }
         if (status === 'error') {
             return '<span class="eme-acc-tag" style="background:#fcf0f1;color:#d63638">Fout</span>';
         }
         return '<span class="eme-acc-tag eme-acc-pending">Nieuw</span>';
     };
-
-    function bookingBadge(status) {
-        if (status === 'paid') {
-            return '<span class="eme-acc-tag eme-acc-reconciled">Betaald</span>';
-        }
-        if (status === 'booked') {
-            return '<span class="eme-acc-tag eme-acc-pending">Geboekt, nog niet betaald</span>';
-        }
-        return '<span class="eme-acc-tag eme-acc-pending">Niet geboekt</span>';
-    }
 
     function fmtCur(value, currency) {
         const amount = Number(value) || 0;
@@ -96,7 +92,6 @@
                     search: (document.getElementById('peppol-search-filter') || {}).value || '',
                     document_type: (document.getElementById('peppol-type-filter') || {}).value || '',
                     status: (document.getElementById('peppol-status-filter') || {}).value || '',
-                    booking_status: (document.getElementById('peppol-booking-filter') || {}).value || '',
                     daterange: isoRange((document.getElementById('peppol-daterange-filter') || {}).value || '')
                 };
             },
@@ -159,16 +154,11 @@
                         return '<span class="eme-acc-tag ' + cls + '">' + E(data.value) + '</span>';
                     }
                 },
-                processing_status: {
-                    title: 'Interne status',
+                status: {
+                    title: 'Status',
+                    sortable: false,
                     display: function (data) {
-                        return statusBadge(data.value);
-                    }
-                },
-                booking_status: {
-                    title: 'Boeking',
-                    display: function (data) {
-                        let html = bookingBadge(data.value);
+                        let html = statusBadge(data.value);
                         if (data.record.journal_edit_url) {
                             html += ' <a href="' + E(data.record.journal_edit_url) + '">#' +
                                 E(data.record.journal_id) + '</a>';
@@ -222,7 +212,7 @@
 
         table.load();
 
-        const filterIds = ['peppol-type-filter', 'peppol-status-filter', 'peppol-booking-filter', 'peppol-daterange-filter'];
+        const filterIds = ['peppol-type-filter', 'peppol-status-filter', 'peppol-daterange-filter'];
         filterIds.forEach(function (id) {
             const el = document.getElementById(id);
             if (el) el.addEventListener('change', function () { table.reload(); });
@@ -284,19 +274,18 @@
         html += row('Aankooporder', E(data.purchase_order || ''));
         html += row('Nota', E(data.note || ''));
         html += row('Toestand', E(data.peppol_status || ''));
-        html += row('Verwerking', statusBadge(data.processing_status));
-        let bookingHtml = bookingBadge(data.booking_status);
+        let statusHtml = statusBadge(data.status);
         if (data.journal_edit_url) {
-            bookingHtml += ' <a href="' + E(data.journal_edit_url) + '">Open boeking #' + E(data.journal_id) + '</a>';
+            statusHtml += ' <a href="' + E(data.journal_edit_url) + '">Open boeking #' + E(data.journal_id) + '</a>';
         }
         if (data.booking_status !== 'unbooked') {
             if (cfg.canManage) {
-                bookingHtml += ' <button type="button" class="button button-small peppol-unlink">Ontkoppel</button>';
+                statusHtml += ' <button type="button" class="button button-small peppol-unlink">Ontkoppel</button>';
             }
         } else if (cfg.canManage) {
-            bookingHtml += ' <button type="button" class="button button-small peppol-book-open">Boek naar dagboek</button>';
+            statusHtml += ' <button type="button" class="button button-small peppol-book-open">Boek naar dagboek</button>';
         }
-        html += row('Boeking', bookingHtml);
+        html += row('Status', statusHtml);
         html += row('Ontvangen', E(data.received_at_display || data.received_at || ''));
         html += row('Opgehaald', E(data.fetched_at_display || data.fetched_at || ''));
         if (data.last_error) {
