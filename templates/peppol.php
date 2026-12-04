@@ -121,7 +121,7 @@ foreach ( EMEAccounting\Accounts::get_all() as $acc ) {
 <h2><?php esc_html_e( 'Documenten', 'eme-accounting' ); ?></h2>
 
 <div class="eme-acc-toolbar">
-    <input type="search" id="peppol-search-filter" placeholder="<?php esc_attr_e( 'Zoek op factuurnummer, leverancier, klant, referentie…', 'eme-accounting' ); ?>" size="34">
+    <input type="search" id="peppol-search-filter" placeholder="<?php esc_attr_e( 'Zoek op factuurnummer, onderwerp, leverancier, klant, referentie…', 'eme-accounting' ); ?>" size="34">
     <select id="peppol-type-filter">
         <option value=""><?php esc_html_e( 'Alle types', 'eme-accounting' ); ?></option>
         <option value="INVOICE"><?php esc_html_e( 'Factuur', 'eme-accounting' ); ?></option>

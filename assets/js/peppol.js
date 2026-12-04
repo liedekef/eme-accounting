@@ -113,6 +113,13 @@
                         return data.value ? '<strong>' + E(data.value) + '</strong>' : '<span style="color:#a7aaad">—</span>';
                     }
                 },
+                extracted_info: {
+                    title: 'Onderwerp',
+                    display: function (data) {
+                        if (!data.value) return '';
+                        return '<span style="font-size:12px;color:#50575e">' + E(data.value) + '</span>';
+                    }
+                },
                 vendor_name: {
                     title: 'Leverancier',
                     display: function (data) {
@@ -257,6 +264,7 @@
 
         let html = '<table class="eme-acc-table"><tbody>';
         html += row('Factuurnummer', E(data.invoice_id || ''));
+        html += row('Onderwerp', E(data.extracted_info || ''));
         html += row('Type', E(typeLabels[data.document_type] || data.document_type || ''));
         html += row('Factuurdatum', E(data.invoice_date_display || data.invoice_date || ''));
         html += row('Vervaldatum', E(data.due_date_display || data.due_date || ''));
@@ -284,6 +292,13 @@
             }
         } else if (cfg.canManage) {
             statusHtml += ' <button type="button" class="button button-small peppol-book-open">Boek naar dagboek</button>';
+            if (data.booking_status === 'unbooked' && data.processing_status !== 'deleted' &&
+                !Number(data.booking_match_count)) {
+                statusHtml += '<div class="notice notice-info inline" >' +
+                    'Geen gekoppelde boeking en geen passende bestaande boeking gevonden. ' +
+                    'Boek deze factuur naar het dagboek of koppel ze later aan een passende bankboeking.' +
+                    '</div>';
+            }
         }
         html += row('Status', statusHtml);
         html += row('Ontvangen', E(data.received_at_display || data.received_at || ''));

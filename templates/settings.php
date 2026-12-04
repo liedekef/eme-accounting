@@ -95,6 +95,7 @@ if ( isset( $_POST['emeacc_peppol_nonce'] )
     }
 
     $peppol['poll_enabled'] = (int) ! empty( $_POST['peppol_poll_enabled'] );
+    $peppol['store_xml']    = (int) ! empty( $_POST['peppol_store_xml'] );
     $peppol['imap_enabled'] = (int) ! empty( $_POST['peppol_imap_enabled'] );
 
     $peppol['imap_host'] = sanitize_text_field( wp_unslash( $_POST['peppol_imap_host'] ?? '' ) ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
@@ -565,6 +566,16 @@ $masked_imap = $pp['imap_password'] !== '' ? str_repeat( '•', 8 ) : '';
             <?php esc_html_e( 'Elk uur de inbox van e-invoice.be ophalen', 'eme-accounting' ); ?>
         </label>
         <p class="description"><?php esc_html_e( 'De webhook levert documenten bijna onmiddellijk; de uurlijkse poll is een vangnet.', 'eme-accounting' ); ?></p>
+    </td>
+</tr>
+<tr>
+    <th><?php esc_html_e( 'UBL-XML bewaren', 'eme-accounting' ); ?></th>
+    <td>
+        <label>
+            <input type="checkbox" name="peppol_store_xml" value="1" <?php echo checked( 1, (int) $pp['store_xml'], false ); ?>>
+            <?php esc_html_e( 'De ondertekende UBL-XML lokaal opslaan als bijlage', 'eme-accounting' ); ?>
+        </label>
+        <p class="description"><?php esc_html_e( 'Standaard wordt de XML na het parsen bewaard. Zet dit uit om enkel de geparseerde gegevens te bewaren; het originele Peppol-document blijft dan bij de provider. PDF-bijlagen worden altijd bewaard. Bij mailbox-import is de e-mail dan de enige bron van de XML.', 'eme-accounting' ); ?></p>
     </td>
 </tr>
 <tr>

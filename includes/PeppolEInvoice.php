@@ -738,6 +738,19 @@ class PeppolEInvoice {
             return;
         }
 
+        // When the XML is not kept, the first line info is the only thing we
+        // need from the UBL. Skip the download once we already have it.
+        if ( ! Peppol::store_xml_enabled() ) {
+            global $wpdb;
+            $info = $wpdb->get_var( $wpdb->prepare(
+                "SELECT extracted_info FROM `{$wpdb->prefix}" . Peppol::TABLE . "` WHERE id = %d",
+                $row_id
+            ) );
+            if ( is_string( $info ) && $info !== '' ) {
+                return;
+            }
+        }
+
         $meta = $api->ubl( $document_id );
         if ( is_wp_error( $meta ) ) {
             self::set_row_error( $row_id, $meta->get_error_message() );
@@ -758,6 +771,22 @@ class PeppolEInvoice {
         $bytes = $api->download_file( $url );
         if ( is_wp_error( $bytes ) ) {
             self::set_row_error( $row_id, $bytes->get_error_message() );
+            return;
+        }
+
+        $info = Peppol::first_item_name_from_xml( $bytes );
+        if ( $info !== '' ) {
+            global $wpdb;
+            $wpdb->update(
+                $wpdb->prefix . Peppol::TABLE,
+                [ 'extracted_info' => $info ],
+                [ 'id' => $row_id ]
+            );
+        }
+
+        if ( ! Peppol::store_xml_enabled() ) {
+            // The signed UBL stays at the Peppol provider; only the parsed
+            // metadata is kept locally.
             return;
         }
 

@@ -71,6 +71,7 @@ class Peppol {
         return wp_parse_args( get_option( self::OPTION, [] ), [
             'api_key'             => '',
             'company_name'        => '',
+            'store_xml'           => 1,
             'poll_enabled'        => 1,
             'initial_sync_mode'   => 'now',
             'cursor_created_at'   => '',
@@ -99,6 +100,12 @@ class Peppol {
     public static function update_settings( array $settings ): void {
         unset( $settings['cursor_ids'], $settings['imap_mark_seen'] ); // legacy keys
         update_option( self::OPTION, $settings, false );
+    }
+
+    /** Whether the downloaded UBL XML should be kept on disk (default yes). */
+    public static function store_xml_enabled(): bool {
+        $settings = self::get_settings();
+        return ! empty( $settings['store_xml'] );
     }
 
     /* ------------------------------------------------------------------
@@ -215,6 +222,7 @@ class Peppol {
         $row->journal_edit_url = ! empty( $row->journal_id ) ? admin_url( 'admin.php?page=emeaccounting-journal&edit=' . (int) $row->journal_id ) : '';
         $row->status           = self::display_status( $row );
         $row->booking_status   = self::booking_state( $row );
+        $row->booking_match_count = empty( $row->journal_id ) ? self::booking_match_count( $row ) : 0;
         $row->payment_qr       = EpcQr::for_document( $row );
         $row->deleted_at_display = ! empty( $row->deleted_at ) ? eme_localized_date( $row->deleted_at . 'UTC', EME_TIMEZONE ) : '';
         unset( $row->journal_is_reconciled );
@@ -581,7 +589,7 @@ class Peppol {
             $existing[ (string) $file['name'] ] = true;
         }
 
-        if ( $xml !== '' && ! $attachments->get_files( (int) $row_id, self::TYPE, 'ubl' ) ) {
+        if ( $xml !== '' && self::store_xml_enabled() && ! $attachments->get_files( (int) $row_id, self::TYPE, 'ubl' ) ) {
             $name = self::s( $doc['ubl_name'] ?? '', 255 );
             if ( $name === '' ) {
                 $name = ( self::s( $doc['invoice_id'] ?? '', 100 ) ?: 'document' ) . '.xml';
@@ -650,6 +658,11 @@ class Peppol {
             'fetched_at'         => gmdate( 'Y-m-d H:i:s' ),
             'last_error'         => '',
         ];
+
+        $extracted_info = self::first_item_name( $doc );
+        if ( $extracted_info !== '' ) {
+            $data['extracted_info'] = $extracted_info;
+        }
 
         $existing = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM `{$table}` WHERE document_id = %s", $document_id ) );
         if ( $existing ) {
@@ -860,6 +873,35 @@ class Peppol {
         return [ $code, $total_tax ];
     }
 
+    /** Number of unlinked journal entries that plausibly match this document. */
+    private static function booking_match_count( object $row ): int {
+        global $wpdb;
+
+        $amount = self::booking_amount( $row );
+        if ( $amount <= 0 ) {
+            return 0;
+        }
+        $direction = self::booking_direction( $row );
+        $date      = self::date_or_null( $row->invoice_date ?? null ) ?: current_time( 'Y-m-d' );
+        $journal   = $wpdb->prefix . 'emeacc_journal';
+        $peppol    = $wpdb->prefix . self::TABLE;
+
+        return (int) $wpdb->get_var( $wpdb->prepare(
+            "SELECT COUNT(*)
+             FROM `{$journal}` j
+             WHERE j.direction = %s
+               AND j.amount = %f
+               AND j.transfer_id IS NULL
+               AND j.is_closing_entry = 0
+               AND j.entry_date BETWEEN DATE_SUB(%s, INTERVAL 60 DAY) AND DATE_ADD(%s, INTERVAL 60 DAY)
+               AND NOT EXISTS ( SELECT 1 FROM `{$peppol}` p WHERE p.journal_id = j.id )",
+            $direction,
+            $amount,
+            $date,
+            $date
+        ) );
+    }
+
     /** @return array<int,array<string,mixed>> */
     private static function booking_candidates( object $row, int $account_id, ?float $amount = null ): array {
         global $wpdb;
@@ -977,6 +1019,58 @@ class Peppol {
      * Helpers
      * ------------------------------------------------------------------ */
 
+    /**
+     * Read the first invoice line name straight from a UBL document. Used for
+     * API documents whose metadata does not carry the line items.
+     */
+    public static function first_item_name_from_xml( string $xml ): string {
+        if ( $xml === '' || ( ! str_contains( $xml, 'InvoiceLine' ) && ! str_contains( $xml, 'CreditNoteLine' ) ) ) {
+            return '';
+        }
+
+        $dom  = new \DOMDocument();
+        $prev = libxml_use_internal_errors( true );
+        $ok   = $dom->loadXML( $xml, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_COMPACT );
+        libxml_clear_errors();
+        libxml_use_internal_errors( $prev );
+        if ( ! $ok || ! $dom->documentElement ) {
+            return '';
+        }
+
+        $xpath = new \DOMXPath( $dom );
+        foreach ( [
+            '//*[local-name()="InvoiceLine"][1]//*[local-name()="Item"]/*[local-name()="Name"]',
+            '//*[local-name()="CreditNoteLine"][1]//*[local-name()="Item"]/*[local-name()="Name"]',
+            '//*[local-name()="InvoiceLine"][1]//*[local-name()="Item"]/*[local-name()="Description"]',
+            '//*[local-name()="CreditNoteLine"][1]//*[local-name()="Item"]/*[local-name()="Description"]',
+        ] as $expression ) {
+            $nodes = $xpath->query( $expression );
+            if ( $nodes && $nodes->length ) {
+                $value = self::s( trim( $nodes->item( 0 )->textContent ), 255 );
+                if ( $value !== '' ) {
+                    return $value;
+                }
+            }
+        }
+        return '';
+    }
+
+    /** First invoiceLine name, falling back to its description. */
+    private static function first_item_name( array $doc ): string {
+        $items = is_array( $doc['items'] ?? null ) ? $doc['items'] : [];
+        $first = $items[0] ?? null;
+        if ( ! is_array( $first ) ) {
+            return '';
+        }
+        foreach ( [ 'name', 'item_name', 'description' ] as $key ) {
+            $value = self::s( $first[ $key ] ?? '', 255 );
+            if ( $value !== '' ) {
+                return $value;
+            }
+        }
+        return '';
+    }
+
     private static function files_html( int $row_id ): string {
         $atts = self::get_attachments();
         return $atts->get_links_html( $row_id, self::TYPE, 'ubl' )
@@ -991,8 +1085,8 @@ class Peppol {
 
         if ( ! empty( $args['search'] ) ) {
             $like     = '%' . $wpdb->esc_like( (string) $args['search'] ) . '%';
-            $where[]  = '(d.invoice_id LIKE %s OR d.vendor_name LIKE %s OR d.vendor_tax_id LIKE %s OR d.customer_name LIKE %s OR d.purchase_order LIKE %s OR d.note LIKE %s)';
-            $prepare  = array_merge( $prepare, array_fill( 0, 6, $like ) );
+            $where[]  = '(d.invoice_id LIKE %s OR d.vendor_name LIKE %s OR d.vendor_tax_id LIKE %s OR d.customer_name LIKE %s OR d.purchase_order LIKE %s OR d.note LIKE %s OR d.extracted_info LIKE %s)';
+            $prepare  = array_merge( $prepare, array_fill( 0, 7, $like ) );
         }
         if ( ! empty( $args['document_type'] ) ) {
             $where[]   = 'd.document_type = %s';
@@ -1043,7 +1137,7 @@ class Peppol {
     }
 
     private static function build_order( string $raw ): string {
-        $allowed = [ 'id', 'invoice_date', 'received_at', 'invoice_total', 'vendor_name', 'invoice_id', 'document_type', 'peppol_status', 'processing_status', 'journal_id', 'deleted_at' ];
+        $allowed = [ 'id', 'invoice_date', 'received_at', 'invoice_total', 'vendor_name', 'invoice_id', 'extracted_info', 'document_type', 'peppol_status', 'processing_status', 'journal_id', 'deleted_at' ];
         $out     = [];
 
         foreach ( array_filter( array_map( 'trim', explode( ',', $raw ) ) ) as $part ) {

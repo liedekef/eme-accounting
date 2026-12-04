@@ -22,7 +22,7 @@ defined( 'ABSPATH' ) || exit;
 class Installer {
 
     const DB_VERSION_OPTION = 'eme_accounting_db_version';
-    const DB_VERSION        = '28';
+    const DB_VERSION        = '29';
     const CRON_HOOK         = 'eme_accounting_weekly_rebuild_totals';
 
     /**
@@ -202,6 +202,28 @@ class Installer {
             // UBL file on disk is the original document.
             self::migrate_peppol_drop_raw_json();
         }
+        if ( $current_version && $current_version < 29 ) {
+            // Show a short subject (first invoice line) in the inbox.
+            self::migrate_peppol_extracted_info();
+        }
+    }
+
+    /** Add the extracted_info column and backfill it from the stored line items. Idempotent. */
+    private static function migrate_peppol_extracted_info(): void {
+        global $wpdb;
+        $table = $wpdb->prefix . 'emeacc_peppol_documents';
+
+        if ( ! $wpdb->get_var( $wpdb->prepare( "SHOW COLUMNS FROM `{$table}` LIKE %s", 'extracted_info' ) ) ) { //phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            $wpdb->query( "ALTER TABLE `{$table}` ADD COLUMN extracted_info VARCHAR(255) NOT NULL DEFAULT '' AFTER note" ); //phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        }
+
+        $wpdb->query( "UPDATE `{$table}`
+            SET extracted_info = LEFT(COALESCE(
+                NULLIF(JSON_UNQUOTE(JSON_EXTRACT(items_json, '$[0].name')), ''),
+                NULLIF(JSON_UNQUOTE(JSON_EXTRACT(items_json, '$[0].description')), ''),
+                ''
+            ), 255)
+            WHERE extracted_info = '' AND items_json IS NOT NULL AND items_json <> '' AND JSON_VALID(items_json)" ); //phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
     }
 
     /** Drop the unused raw_json column. Idempotent. */
@@ -658,6 +680,7 @@ class Installer {
             payment_iban         VARCHAR(34)     NOT NULL DEFAULT '',
             payment_reference    VARCHAR(140)    NOT NULL DEFAULT '',
             note                 TEXT,
+            extracted_info       VARCHAR(255)    NOT NULL DEFAULT '',
             items_json           LONGTEXT,
             tax_details_json     LONGTEXT,
             attachments_json     LONGTEXT,
