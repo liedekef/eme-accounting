@@ -182,6 +182,7 @@
                 },
                 files: {
                     title: 'Bestanden', sortable: false,
+                    visibility: 'hidden',
                     display: function (data) {
                         return data.value || '';
                     }
