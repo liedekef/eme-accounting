@@ -43,6 +43,19 @@
         SELFBILLING_CREDIT_NOTE: 'Self-billing creditnota'
     };
 
+    const actionIcons = {
+        view: '🔍',
+        trash: '🗑️',
+        restore: '↻',
+        qr: '€'
+    };
+
+    function actionButton(className, icon, id, title) {
+        return '<button type="button" class="button button-small ' + className + '" data-id="' +
+            E(id) + '" title="' + E(title) + '" aria-label="' + E(title) + '" style="line-height:1;padding:3px 5px;border:0">' +
+            actionIcons[icon] + '</button>';
+    }
+
     const statusBadge = function (status) {
         if (status === 'deleted') {
             return '<span class="eme-acc-tag eme-acc-ignored">Verwijderd</span>';
@@ -191,21 +204,16 @@
                     title: 'Acties', sortable: false,
                     display: function (data) {
                         const record = data.record;
-                        let html = '<button type="button" class="button button-small peppol-view" data-id="' +
-                            E(record.id) + '">Details</button>';
+                        let html = actionButton('peppol-view', 'view', record.id, 'Details bekijken');
                         if (Number(record.payment_qr_available) && record.processing_status !== 'deleted') {
-                            html += ' <button type="button" class="button button-small peppol-qr" data-id="' +
-                                E(record.id) + '">Betaal met QR</button>';
+                            html += ' ' + actionButton('peppol-qr', 'qr', record.id, 'Betaal met QR-code');
                         }
                         if (cfg.canManage) {
                             if (record.processing_status === 'deleted') {
-                                html += ' <button type="button" class="button button-small peppol-restore" data-id="' +
-                                    E(record.id) + '">Terugzetten</button>';
-                                html += ' <button type="button" class="button button-small peppol-hard-delete" data-id="' +
-                                    E(record.id) + '">Definitief verwijderen</button>';
+                                html += ' ' + actionButton('peppol-restore', 'restore', record.id, 'Terugzetten');
+                                html += ' ' + actionButton('peppol-hard-delete', 'trash', record.id, 'Definitief verwijderen');
                             } else {
-                                html += ' <button type="button" class="button button-small peppol-delete" data-id="' +
-                                    E(record.id) + '">Verwijderen</button>';
+                                html += ' ' + actionButton('peppol-delete', 'trash', record.id, 'Verwijderen');
                             }
                         }
                         if (record.processing_status === 'error') {
