@@ -123,7 +123,7 @@ class Peppol {
             $type = '';
         }
         $status = isset( $_POST['status'] ) && $_POST['status'] !== '' ? sanitize_key( eme_sanitize_request( $_POST['status'] ) ) : ''; //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-        if ( ! in_array( $status, [ 'new', 'booked', 'paid', 'error', 'deleted' ], true ) ) {
+        if ( ! in_array( $status, [ 'new', 'booked', 'booked_paid', 'autom_paid', 'error', 'deleted' ], true ) ) {
             $status = '';
         }
 
@@ -222,7 +222,8 @@ class Peppol {
         $row->journal_edit_url = ! empty( $row->journal_id ) ? admin_url( 'admin.php?page=emeaccounting-journal&edit=' . (int) $row->journal_id ) : '';
         $row->status           = self::display_status( $row );
         $row->booking_status   = self::booking_state( $row );
-        $row->booking_match_count = empty( $row->journal_id ) ? self::booking_match_count( $row ) : 0;
+        $row->booking_candidates  = empty( $row->journal_id ) ? self::booking_candidates( $row ) : [];
+        $row->booking_match_count = count( $row->booking_candidates );
         $row->payment_qr       = EpcQr::for_document( $row );
         $row->deleted_at_display = ! empty( $row->deleted_at ) ? eme_localized_date( $row->deleted_at . 'UTC', EME_TIMEZONE ) : '';
         unset( $row->journal_is_reconciled );
@@ -374,29 +375,12 @@ class Peppol {
         }
 
         $description = trim( (string) eme_sanitize_request( $_POST['description'] ?? '' ) ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-        if ( $description === '' ) {
-            $description = self::booking_description( $row );
-        }
         $description = mb_substr( $description, 0, 255 );
 
         $reference = trim( (string) eme_sanitize_request( $_POST['bank_statement_ref'] ?? '' ) ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-        if ( $reference === '' ) {
-            $reference = self::booking_reference( $row );
-        }
         $reference = mb_substr( $reference, 0, 100 );
 
         $is_reconciled = (int) (bool) eme_sanitize_request( $_POST['is_reconciled'] ?? 1 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-
-        $force_create = (int) eme_sanitize_request( $_POST['force_create'] ?? 0 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-        if ( ! $force_create ) {
-            $candidates = self::booking_candidates( $row, $account_id, $amount );
-            if ( $candidates ) {
-                wp_send_json_success( [
-                    'needs_choice' => true,
-                    'candidates'   => $candidates,
-                ] );
-            }
-        }
 
         [ $vat_code, $vat_amount ] = self::booking_vat( $row );
 
@@ -647,7 +631,7 @@ class Peppol {
             'subtotal'           => (float) ( $doc['subtotal'] ?? 0 ),
             'total_tax'          => (float) ( $doc['total_tax'] ?? 0 ),
             'invoice_total'      => (float) ( $doc['invoice_total'] ?? 0 ),
-            'amount_due'         => (float) ( $doc['amount_due'] ?? 0 ),
+            'amount_due'         => isset( $doc['amount_due'] ) ? (float) $doc['amount_due'] : (float) ( $doc['invoice_total'] ?? 0 ),
             'payment_iban'       => self::s( $payment['iban'] ?? '', 34 ),
             'payment_reference'  => self::s( $payment['payment_reference'] ?? '', 140 ),
             'note'               => self::s( $doc['note'] ?? '' ),
@@ -705,7 +689,15 @@ class Peppol {
         if ( empty( $row->journal_id ) ) {
             return 'unbooked';
         }
-        return ! empty( $row->journal_is_reconciled ) ? 'paid' : 'booked';
+        return ! empty( $row->journal_is_reconciled ) ? 'booked_paid' : 'booked';
+    }
+
+    private static function is_autom_paid( object $row ): bool {
+        if ( str_contains( strtoupper( (string) ( $row->document_type ?? '' ) ), 'CREDIT_NOTE' ) ) {
+            return false;
+        }
+        return (float) ( $row->invoice_total ?? 0 ) > 0
+            && round( abs( (float) ( $row->amount_due ?? 0 ) ), 2 ) <= 0.0;
     }
 
     private static function display_status( object $row ): string {
@@ -713,10 +705,13 @@ class Peppol {
             return 'deleted';
         }
         if ( ! empty( $row->journal_id ) ) {
-            return ! empty( $row->journal_is_reconciled ) ? 'paid' : 'booked';
+            return ! empty( $row->journal_is_reconciled ) ? 'booked_paid' : 'booked';
         }
         if ( (string) ( $row->processing_status ?? '' ) === 'error' ) {
             return 'error';
+        }
+        if ( self::is_autom_paid( $row ) ) {
+            return 'autom_paid';
         }
         return 'new';
     }
@@ -731,14 +726,6 @@ class Peppol {
 
     private static function booking_direction( object $row ): string {
         return str_contains( strtoupper( (string) ( $row->document_type ?? '' ) ), 'CREDIT_NOTE' ) ? 'in' : 'out';
-    }
-
-    private static function booking_reference( object $row ): string {
-        $reference = (string) ( $row->payment_reference ?? '' );
-        if ( $reference === '' ) {
-            $reference = (string) ( $row->invoice_id ?? '' );
-        }
-        return mb_substr( $reference, 0, 100 );
     }
 
     /**
@@ -762,8 +749,8 @@ class Peppol {
         $today     = (string) ( $line->transaction_date ?? current_time( 'Y-m-d' ) );
         $rows      = [];
 
-        $digits = preg_replace( '/\D/', '', (string) ( $line->structured_ref ?? '' ) );
-        if ( strlen( $digits ) === 12 ) {
+        $digits = StructuredReference::digits( (string) ( $line->structured_ref ?? '' ) );
+        if ( $digits !== '' ) {
             $rows = $wpdb->get_results( $wpdb->prepare(
                 "SELECT * FROM `{$table}`
                  WHERE journal_id IS NULL
@@ -817,20 +804,6 @@ class Peppol {
         return 0;
     }
 
-    private static function booking_description( object $row ): string {
-        $label = self::booking_direction( $row ) === 'in'
-            ? __( 'Peppol creditnota', 'eme-accounting' )
-            : __( 'Peppol factuur', 'eme-accounting' );
-
-        if ( ! empty( $row->invoice_id ) ) {
-            $label .= ' ' . $row->invoice_id;
-        }
-        if ( ! empty( $row->vendor_name ) ) {
-            $label .= ' – ' . $row->vendor_name;
-        }
-        return mb_substr( $label, 0, 255 );
-    }
-
     /** @return array{0:string,1:float} vat code and vat amount */
     private static function booking_vat( object $row ): array {
         $config = \EMEVzw\Config::get();
@@ -873,71 +846,70 @@ class Peppol {
         return [ $code, $total_tax ];
     }
 
-    /** Number of unlinked journal entries that plausibly match this document. */
-    private static function booking_match_count( object $row ): int {
+    /**
+     * Unlinked journal entries that plausibly match this document. A structured
+     * payment reference is compared first (without a date window, like the bank
+     * import); otherwise we fall back to the same amount and direction within
+     * ±60 days.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    private static function booking_candidates( object $row ): array {
         global $wpdb;
 
         $amount = self::booking_amount( $row );
         if ( $amount <= 0 ) {
-            return 0;
-        }
-        $direction = self::booking_direction( $row );
-        $date      = self::date_or_null( $row->invoice_date ?? null ) ?: current_time( 'Y-m-d' );
-        $journal   = $wpdb->prefix . 'emeacc_journal';
-        $peppol    = $wpdb->prefix . self::TABLE;
-
-        return (int) $wpdb->get_var( $wpdb->prepare(
-            "SELECT COUNT(*)
-             FROM `{$journal}` j
-             WHERE j.direction = %s
-               AND j.amount = %f
-               AND j.transfer_id IS NULL
-               AND j.is_closing_entry = 0
-               AND j.entry_date BETWEEN DATE_SUB(%s, INTERVAL 60 DAY) AND DATE_ADD(%s, INTERVAL 60 DAY)
-               AND NOT EXISTS ( SELECT 1 FROM `{$peppol}` p WHERE p.journal_id = j.id )",
-            $direction,
-            $amount,
-            $date,
-            $date
-        ) );
-    }
-
-    /** @return array<int,array<string,mixed>> */
-    private static function booking_candidates( object $row, int $account_id, ?float $amount = null ): array {
-        global $wpdb;
-
-        $amount = $amount !== null ? round( abs( $amount ), 2 ) : self::booking_amount( $row );
-        if ( $amount <= 0 || $account_id <= 0 ) {
             return [];
         }
 
-        $direction = self::booking_direction( $row );
-        $date      = self::date_or_null( $row->invoice_date ?? null ) ?: current_time( 'Y-m-d' );
-        $journal   = $wpdb->prefix . 'emeacc_journal';
-        $peppol    = $wpdb->prefix . self::TABLE;
+        $direction  = self::booking_direction( $row );
+        $date       = self::date_or_null( $row->invoice_date ?? null ) ?: current_time( 'Y-m-d' );
+        $journal    = $wpdb->prefix . 'emeacc_journal';
+        $peppol     = $wpdb->prefix . self::TABLE;
+        $structured = StructuredReference::digits( (string) ( $row->payment_reference ?? '' ) );
 
-        $rows = $wpdb->get_results( $wpdb->prepare(
-            "SELECT j.id, j.entry_date, j.description, j.amount, j.direction, j.bank_statement_ref, j.is_reconciled
-             FROM `{$journal}` j
-             WHERE j.account_id = %d
-               AND j.direction = %s
-               AND j.amount = %f
-               AND j.transfer_id IS NULL
-               AND j.is_closing_entry = 0
-               AND j.entry_date BETWEEN DATE_SUB(%s, INTERVAL 60 DAY) AND DATE_ADD(%s, INTERVAL 60 DAY)
-               AND NOT EXISTS ( SELECT 1 FROM `{$peppol}` p WHERE p.journal_id = j.id )
-             ORDER BY ABS(DATEDIFF(j.entry_date, %s)), j.id DESC
-             LIMIT 10",
-            $account_id,
-            $direction,
-            $amount,
-            $date,
-            $date,
-            $date
-        ) );
+        $select = "SELECT j.id, j.entry_date, j.description, j.amount, j.direction, j.bank_statement_ref, j.bank_statement_seq, j.is_reconciled
+                   FROM `{$journal}` j
+                   WHERE j.direction = %s
+                     AND j.amount = %f
+                     AND j.transfer_id IS NULL
+                     AND j.is_closing_entry = 0
+                     AND NOT EXISTS ( SELECT 1 FROM `{$peppol}` p WHERE p.journal_id = j.id )";
+
+        $rows = [];
+        if ( $structured !== '' ) {
+            $ref_sql = "AND ( REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(j.bank_statement_ref, '+', ''), '/', ''), ' ', ''), '-', ''), '.', '') = %s
+                             OR REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(j.bank_statement_seq, '+', ''), '/', ''), ' ', ''), '-', ''), '.', '') = %s )";
+            $rows    = $wpdb->get_results( $wpdb->prepare(
+                "{$select} {$ref_sql} ORDER BY ABS(DATEDIFF(j.entry_date, %s)), j.id DESC LIMIT 10",
+                $direction,
+                $amount,
+                $structured,
+                $structured,
+                $date
+            ) );
+        }
+
+        if ( ! $rows ) {
+            $rows = $wpdb->get_results( $wpdb->prepare(
+                "{$select}
+                   AND j.entry_date BETWEEN DATE_SUB(%s, INTERVAL 60 DAY) AND DATE_ADD(%s, INTERVAL 60 DAY)
+                 ORDER BY ABS(DATEDIFF(j.entry_date, %s)), j.id DESC
+                 LIMIT 10",
+                $direction,
+                $amount,
+                $date,
+                $date,
+                $date
+            ) );
+        }
 
         $out = [];
         foreach ( (array) $rows as $candidate ) {
+            $reference = (string) $candidate->bank_statement_ref;
+            if ( $reference === '' ) {
+                $reference = (string) $candidate->bank_statement_seq;
+            }
             $out[] = [
                 'id'                 => (int) $candidate->id,
                 'entry_date'         => (string) $candidate->entry_date,
@@ -945,7 +917,7 @@ class Peppol {
                 'description'        => (string) $candidate->description,
                 'amount'             => (float) $candidate->amount,
                 'direction'          => (string) $candidate->direction,
-                'bank_statement_ref' => (string) $candidate->bank_statement_ref,
+                'bank_statement_ref' => $reference,
                 'is_reconciled'      => (int) $candidate->is_reconciled,
                 'journal_edit_url'   => admin_url( 'admin.php?page=emeaccounting-journal&edit=' . (int) $candidate->id ),
             ];
@@ -1078,6 +1050,12 @@ class Peppol {
             . $atts->get_links_html( $row_id, self::TYPE, 'att' );
     }
 
+    private static function autom_paid_sql( string $alias = 'd' ): string {
+        return "({$alias}.processing_status = 'new' AND {$alias}.journal_id IS NULL"
+            . " AND {$alias}.invoice_total > 0 AND ABS({$alias}.amount_due) < 0.005"
+            . " AND {$alias}.document_type NOT LIKE '%CREDIT_NOTE%')";
+    }
+
     private static function build_where( array $args ): array {
         global $wpdb;
         $where   = [];
@@ -1097,7 +1075,7 @@ class Peppol {
                 case 'deleted':
                     $where[] = "d.processing_status = 'deleted'";
                     break;
-                case 'paid':
+                case 'booked_paid':
                     $where[] = "d.processing_status <> 'deleted'";
                     $where[] = 'd.journal_id IS NOT NULL AND j.is_reconciled = 1';
                     break;
@@ -1105,11 +1083,15 @@ class Peppol {
                     $where[] = "d.processing_status <> 'deleted'";
                     $where[] = 'd.journal_id IS NOT NULL AND ( j.is_reconciled = 0 OR j.is_reconciled IS NULL )';
                     break;
+                case 'autom_paid':
+                    $where[] = self::autom_paid_sql( 'd' );
+                    break;
                 case 'error':
                     $where[] = "d.processing_status = 'error' AND d.journal_id IS NULL";
                     break;
                 case 'new':
                     $where[] = "d.processing_status = 'new' AND d.journal_id IS NULL";
+                    $where[] = 'NOT ' . self::autom_paid_sql( 'd' );
                     break;
                 default:
                     $where[] = "d.processing_status <> 'deleted'";

@@ -60,8 +60,11 @@
         if (status === 'deleted') {
             return '<span class="eme-acc-tag eme-acc-ignored">Verwijderd</span>';
         }
-        if (status === 'paid') {
+        if (status === 'booked_paid') {
             return '<span class="eme-acc-tag eme-acc-reconciled">Geboekt en betaald</span>';
+        }
+        if (status === 'autom_paid') {
+            return '<span class="eme-acc-tag eme-acc-reconciled">Automatisch betaald</span>';
         }
         if (status === 'booked') {
             return '<span class="eme-acc-tag eme-acc-pending">Geboekt, nog niet betaald</span>';
@@ -302,7 +305,7 @@
         } else if (cfg.canManage) {
             statusHtml += ' <button type="button" class="button button-small peppol-book-open">Boek naar dagboek</button>';
             if (data.booking_status === 'unbooked' && data.processing_status !== 'deleted' &&
-                !Number(data.booking_match_count)) {
+                !(data.booking_candidates && data.booking_candidates.length)) {
                 statusHtml += '<div class="notice notice-info inline" >' +
                     'Geen gekoppelde boeking en geen passende bestaande boeking gevonden. ' +
                     'Boek deze factuur naar het dagboek of koppel ze later aan een passende bankboeking.' +
@@ -310,6 +313,9 @@
             }
         }
         html += row('Status', statusHtml);
+        if (data.status === 'autom_paid') {
+            html += row('Betaling', 'Automatisch betaald of geïnd — geen manuele betaling nodig.');
+        }
         html += row('Ontvangen', E(data.received_at_display || data.received_at || ''));
         html += row('Opgehaald', E(data.fetched_at_display || data.fetched_at || ''));
         if (data.last_error) {
@@ -415,6 +421,40 @@
         return amount;
     }
 
+    function validStructuredDigits(digits) {
+        if (!/^\d{12}$/.test(digits)) return false;
+        let mod = 0;
+        for (let i = 0; i < 10; i++) {
+            mod = (mod * 10 + Number(digits[i])) % 97;
+        }
+        if (mod === 0) mod = 97;
+        return mod === Number(digits.slice(10));
+    }
+
+    function structuredReference(reference) {
+        const ref    = String(reference || '');
+        const digits = ref.replace(/\D/g, '');
+        if (digits.length === 12 && /^[\d\s+\/.-]+$/.test(ref) && validStructuredDigits(digits)) {
+            return '+++' + digits.slice(0, 3) + '/' + digits.slice(3, 7) + '/' + digits.slice(7) + '+++';
+        }
+        return '';
+    }
+
+    function preferredReference(data) {
+        const ref        = String(data.payment_reference || '');
+        const structured = structuredReference(ref);
+        if (structured) return structured;
+
+        const invoiceId = String(data.invoice_id || '');
+        let free = ref;
+        if (free === '') {
+            free = invoiceId;
+        } else if (invoiceId !== '' && free.indexOf(invoiceId) === -1) {
+            free = (invoiceId + ' ' + free).slice(0, 140);
+        }
+        return free;
+    }
+
     function bookingDescription(data) {
         const label = bookingDirection(data) === 'in' ? 'Peppol creditnota' : 'Peppol factuur';
         let text = label;
@@ -443,8 +483,7 @@
             data.invoice_date || new Date().toISOString().slice(0, 10);
         bookingForm.querySelector('#peppol-booking-amount').value = amountInput(bookingAmount(data));
         bookingForm.querySelector('#peppol-booking-description').value = bookingDescription(data);
-        bookingForm.querySelector('#peppol-booking-reference').value =
-            data.payment_reference || data.invoice_id || '';
+        bookingForm.querySelector('#peppol-booking-reference').value = preferredReference(data);
 
         const direction = bookingDirection(data);
         const info = document.getElementById('peppol-booking-info');
@@ -483,23 +522,40 @@
             bookingResult.textContent = '';
             bookingResult.style.color = '';
         }
+        bookingForm.style.display = '';
         bookingBox.style.display = '';
+
+        const candidates = Array.isArray(data.booking_candidates) ? data.booking_candidates : [];
+        if (candidates.length) {
+            renderBookingCandidates(candidates);
+            bookingForm.style.display = 'none';
+        }
+
         bookingBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function showNewBookingForm() {
+        if (bookingCandidates) bookingCandidates.innerHTML = '';
+        if (!bookingForm) return;
+        bookingForm.style.display = '';
+        const first = bookingForm.querySelector('input:not([type="hidden"]), select');
+        if (first) first.focus();
     }
 
     function renderBookingCandidates(candidates) {
         if (!bookingCandidates) return;
 
-        let html = '<h3>Bestaande boekingen met hetzelfde bedrag</h3>';
+        let html = '<h3>Bestaande boekingen met hetzelfde bedrag of dezelfde referentie</h3>';
         if (!candidates.length) {
             html += '<p>Geen bestaande boeking gevonden.</p>';
         } else {
             html += '<table class="eme-acc-table"><thead><tr>' +
-                '<th>Datum</th><th>Omschrijving</th><th>Bedrag</th><th>Status</th><th></th>' +
+                '<th>Datum</th><th>Omschrijving</th><th>Referentie</th><th>Bedrag</th><th>Status</th><th></th>' +
                 '</tr></thead><tbody>';
             candidates.forEach(function (candidate) {
                 html += '<tr><td>' + E(candidate.entry_date_display || candidate.entry_date) + '</td>' +
                     '<td>' + E(candidate.description) + '</td>' +
+                    '<td>' + E(candidate.bank_statement_ref || '') + '</td>' +
                     '<td class="amount">' + fmtCur(candidate.amount) + '</td>' +
                     '<td>' + (Number(candidate.is_reconciled)
                         ? '<span class="eme-acc-tag eme-acc-reconciled">Afgestemd</span>'
@@ -508,9 +564,9 @@
                     E(candidate.id) + '">Koppel</button></td></tr>';
             });
             html += '</tbody></table>';
+            html += '<p><button type="button" id="peppol-book-new" class="button">' +
+                'Nieuwe boeking aanmaken</button></p>';
         }
-        html += '<p><button type="button" id="peppol-book-force" class="button">' +
-            'Toch een nieuwe boeking aanmaken</button></p>';
         bookingCandidates.innerHTML = html;
     }
 
@@ -521,14 +577,9 @@
             bookingResult.style.color = '#d63638';
             return;
         }
-        if (r.data && r.data.needs_choice) {
-            renderBookingCandidates(r.data.candidates || []);
-            bookingResult.textContent = 'Er bestaat al een passende boeking. Kies een bestaande boeking of maak toch een nieuwe.';
-            bookingResult.style.color = '#646970';
-            return;
-        }
         if (bookingBox) bookingBox.style.display = 'none';
         if (bookingCandidates) bookingCandidates.innerHTML = '';
+        if (bookingForm) bookingForm.style.display = '';
         if (table) table.reload();
         if (detailRow) openDetail(detailRow.id);
     }
@@ -581,25 +632,15 @@
             return;
         }
 
-        if (e.target.id === 'peppol-book-force') {
-            const data = bookingValues();
-            data.force_create = 1;
-            e.target.disabled = true;
-            if (bookingResult) {
-                bookingResult.textContent = 'Bezig…';
-                bookingResult.style.color = '#646970';
-            }
-            const forceButton = e.target;
-            post('eme_accounting_peppol_book', data).then(function (r) {
-                forceButton.disabled = false;
-                handleBookingResponse(r);
-            });
+        if (e.target.id === 'peppol-book-new') {
+            showNewBookingForm();
             return;
         }
 
         if (e.target.id === 'peppol-booking-cancel') {
             if (bookingBox) bookingBox.style.display = 'none';
             if (bookingCandidates) bookingCandidates.innerHTML = '';
+            if (bookingForm) bookingForm.style.display = '';
             return;
         }
 

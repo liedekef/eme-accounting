@@ -671,7 +671,9 @@ class PeppolImap {
         $line_total = self::money( $xpath, './*[local-name()="LineExtensionAmount"]', $total_node );
         $tax_total  = self::money( $xpath, './*[local-name()="TaxTotal"]/*[local-name()="TaxAmount"]', $root );
         $tax_incl   = self::money( $xpath, './*[local-name()="TaxInclusiveAmount"]', $total_node );
-        $payable    = self::money( $xpath, './*[local-name()="PayableAmount"]', $total_node );
+        $payable_raw = self::text( $xpath, './*[local-name()="PayableAmount"]', $total_node );
+        $has_payable = is_numeric( $payable_raw );
+        $payable     = $has_payable ? (float) $payable_raw : 0.0;
 
         $items  = self::items( $xpath, $root, $root_name );
         $taxes  = self::taxes( $xpath, $root );
@@ -690,8 +692,11 @@ class PeppolImap {
             }
         }
 
-        $invoice_total = $tax_incl !== 0.0 ? $tax_incl : ( $payable !== 0.0 ? $payable : $line_total + $tax_total );
-        $amount_due    = $payable !== 0.0 ? $payable : $invoice_total;
+        $invoice_total = $tax_incl !== 0.0 ? $tax_incl : $line_total + $tax_total;
+        if ( $invoice_total === 0.0 && $has_payable ) {
+            $invoice_total = $payable;
+        }
+        $amount_due = $has_payable ? $payable : $invoice_total;
 
         $payment = self::first( $xpath, './*[local-name()="PaymentMeans"]', $root );
         $iban    = $payment ? self::text( $xpath, './/*[local-name()="PayeeFinancialAccount"]/*[local-name()="ID"]', $payment ) : '';

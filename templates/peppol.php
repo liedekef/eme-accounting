@@ -132,8 +132,9 @@ foreach ( EMEAccounting\Accounts::get_all() as $acc ) {
     <select id="peppol-status-filter">
         <option value=""><?php esc_html_e( 'Alle statussen', 'eme-accounting' ); ?></option>
         <option value="new"><?php esc_html_e( 'Nieuw', 'eme-accounting' ); ?></option>
-        <option value="booked"><?php esc_html_e( 'Geboekt', 'eme-accounting' ); ?></option>
-        <option value="paid"><?php esc_html_e( 'Betaald', 'eme-accounting' ); ?></option>
+        <option value="autom_paid"><?php esc_html_e( 'Automatisch betaald (niets openstaand)', 'eme-accounting' ); ?></option>
+        <option value="booked"><?php esc_html_e( 'Geboekt, nog niet betaald', 'eme-accounting' ); ?></option>
+        <option value="booked_paid"><?php esc_html_e( 'Geboekt en betaald', 'eme-accounting' ); ?></option>
         <option value="error"><?php esc_html_e( 'Fout', 'eme-accounting' ); ?></option>
         <option value="deleted"><?php esc_html_e( 'Verwijderd', 'eme-accounting' ); ?></option>
     </select>
@@ -160,6 +161,8 @@ foreach ( EMEAccounting\Accounts::get_all() as $acc ) {
 <div id="peppol-booking" class="eme-acc-form-box" style="display:none">
     <h2><?php esc_html_e( 'Boek naar dagboek', 'eme-accounting' ); ?></h2>
     <p id="peppol-booking-info" class="description"></p>
+    <p id="peppol-booking-result" class="description"></p>
+    <div id="peppol-booking-candidates"></div>
     <form id="peppol-booking-form">
         <input type="hidden" name="id" id="peppol-booking-id" value="">
 
@@ -214,11 +217,11 @@ foreach ( EMEAccounting\Accounts::get_all() as $acc ) {
         <p class="description" id="peppol-booking-direction"></p>
         <p>
             <button type="submit" class="button button-primary"><?php esc_html_e( 'Boeken', 'eme-accounting' ); ?></button>
-            <button type="button" id="peppol-booking-cancel" class="button"><?php esc_html_e( 'Annuleren', 'eme-accounting' ); ?></button>
-            <span id="peppol-booking-result" style="margin-left:1em"></span>
         </p>
     </form>
-    <div id="peppol-booking-candidates"></div>
+    <p>
+        <button type="button" id="peppol-booking-cancel" class="button"><?php esc_html_e( 'Annuleren', 'eme-accounting' ); ?></button>
+    </p>
 </div>
 <?php endif; ?>
 

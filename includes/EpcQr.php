@@ -42,11 +42,8 @@ class EpcQr {
 
         $name = self::clean_text( (string) ( $row->vendor_name ?? '' ), 70 );
         $iban = self::normalise_iban( (string) ( $row->payment_iban ?? '' ) );
-        $due  = abs( (float) ( $row->amount_due ?? 0 ) );
-        if ( $due <= 0 ) {
-            $due = abs( (float) ( $row->invoice_total ?? 0 ) );
-        }
-        $amount = 'EUR' . number_format( round( $due, 2 ), 2, '.', '' );
+        $due    = round( abs( (float) ( $row->amount_due ?? 0 ) ), 2 );
+        $amount = 'EUR' . number_format( $due, 2, '.', '' );
 
         [ $structured, $free ] = self::remittance(
             (string) ( $row->payment_reference ?? '' ),
@@ -129,11 +126,7 @@ class EpcQr {
         if ( self::normalise_iban( (string) ( $row->payment_iban ?? '' ) ) === '' ) {
             return false;
         }
-        $amount = abs( (float) ( $row->amount_due ?? 0 ) );
-        if ( $amount <= 0 ) {
-            $amount = abs( (float) ( $row->invoice_total ?? 0 ) );
-        }
-        return $amount > 0;
+        return round( abs( (float) ( $row->amount_due ?? 0 ) ), 2 ) > 0;
     }
 
     private static function normalise_iban( string $iban ): string {
@@ -151,31 +144,20 @@ class EpcQr {
      * @return array{0:string,1:string} structured reference, free text
      */
     private static function remittance( string $reference, string $invoice_id ): array {
-        $reference = self::clean_text( $reference, 140 );
-
-        if ( preg_match( '/^\+\+\+\s*\d{3}\s*\/\s*\d{4}\s*\/\s*\d{5}\s*\+\+\+$/', $reference ) ) {
-            $digits = preg_replace( '/\D/', '', $reference );
-            return [ self::format_structured( $digits ), '' ];
+        $reference  = self::clean_text( $reference, 140 );
+        $structured = StructuredReference::formatted( $reference );
+        if ( $structured !== '' ) {
+            return [ $structured, '' ];
         }
 
-        $digits = preg_replace( '/\D/', '', $reference );
-        if ( strlen( $digits ) === 12 && preg_match( '/^[\d\s+\/.-]+$/', $reference ) ) {
-            return [ self::format_structured( $digits ), '' ];
-        }
-
-        $free = $reference;
+        $invoice_id = self::clean_text( $invoice_id, 100 );
+        $free       = $reference;
         if ( $free === '' ) {
-            $free = self::clean_text( $invoice_id, 140 );
+            $free = $invoice_id;
+        } elseif ( $invoice_id !== '' && stripos( $free, $invoice_id ) === false ) {
+            $free = mb_substr( $invoice_id . ' ' . $free, 0, 140 );
         }
         return [ '', $free ];
-    }
-
-    private static function format_structured( string $digits ): string {
-        $digits = substr( preg_replace( '/\D/', '', $digits ), 0, 12 );
-        if ( strlen( $digits ) !== 12 ) {
-            return '';
-        }
-        return '+++' . substr( $digits, 0, 3 ) . '/' . substr( $digits, 3, 4 ) . '/' . substr( $digits, 7, 5 ) . '+++';
     }
 
     private static function clean_text( string $value, int $max = 0 ): string {

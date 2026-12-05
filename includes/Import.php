@@ -364,6 +364,11 @@ class Import {
         // Insert lines
         $inserted = 0;
         foreach ( $lines as $line ) {
+            $structured_ref = trim( (string) ( $line['structured_ref'] ?? '' ) );
+            $formatted      = StructuredReference::formatted( $structured_ref );
+            if ( $formatted !== '' ) {
+                $structured_ref = $formatted;
+            }
             $wpdb->insert( $wpdb->prefix . 'emeacc_import_lines', [
                 'import_log_id'    => $log_id,
                 'account_id'       => $account_id,
@@ -374,7 +379,7 @@ class Import {
                 'counterparty_iban'=> strtoupper( trim( $line['counterparty_iban'] ?? '' ) ),
                 'amount'           => $line['amount'],
                 'bank_ref'         => substr( trim ( $line['bank_ref'] ?? '' ), 0, 99 ),
-                'structured_ref'   => substr( trim ( $line['structured_ref'] ?? '' ), 0, 21 ),
+                'structured_ref'   => substr( $structured_ref, 0, 21 ),
                 'raw_data'         => json_encode( $line ),
                 'status'           => 'pending',
             ] );
@@ -426,25 +431,28 @@ class Import {
 
     /**
      * Attempt to find an existing journal entry matching the import line.
-     * Scoring: date + amount required; structured ref or description boost.
+     * A valid structured reference (modulo 97) is tried first, regardless of
+     * its formatting; otherwise the date + amount heuristics below are used.
      */
     private static function find_match( object $line, int $account_id ): int {
         global $wpdb;
 
         // Try structured reference first (most reliable)
-        if ( ! empty( $line->structured_ref ) ) {
+        $structured_ref = StructuredReference::digits( (string) ( $line->structured_ref ?? '' ) );
+        if ( $structured_ref !== '' ) {
             $id = (int) $wpdb->get_var(
                 $wpdb->prepare(
                     "SELECT j.id FROM `{$wpdb->prefix}emeacc_journal` j
                      WHERE j.account_id = %d
                        AND j.amount     = %f
                        AND NOT EXISTS ( SELECT 1 FROM `{$wpdb->prefix}emeacc_import_lines` il WHERE il.journal_id = j.id )
-                       AND (j.bank_statement_ref = %s OR j.bank_statement_seq = %s)
+                       AND ( REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(j.bank_statement_ref, '+', ''), '/', ''), ' ', ''), '-', ''), '.', '') = %s
+                          OR REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(j.bank_statement_seq, '+', ''), '/', ''), ' ', ''), '-', ''), '.', '') = %s )
                      LIMIT 1",
                     $account_id,
                     abs( (float) $line->amount ),
-                    $line->structured_ref,
-                    $line->structured_ref
+                    $structured_ref,
+                    $structured_ref
                 )
             );
             if ( $id ) return $id;
