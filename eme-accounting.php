@@ -5,7 +5,7 @@
  * Update URI:        https://github.com/liedekef/eme-accounting
  * Description:       Enkelvoudige boekhouding als uitbreiding op Events Made Easy. Financiële rekeningen, dagboek, import/reconciliatie, stock, afschrijvingen, begroting en financiële rapporten.
  * Version:           1.1.8
- * Author:            Your Name
+ * Author:            Franky Van Liedekerke
  * Author URI:        https://www.e-dynamics.be
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
