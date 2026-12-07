@@ -208,7 +208,7 @@
         /* Reset the "Bekijk" label on the previously active row */
         if ( activeLogRow ) {
             const btn = activeLogRow.querySelector( '.btn-view-log' );
-            if ( btn ) btn.textContent = 'Bekijk';
+            if ( btn ) btn.textContent = '🔍';
         }
         activeLogId  = null;
         activeLogRow = null;
@@ -416,14 +416,14 @@
             }
             if ( activeLogRow ) {
                 const prev = activeLogRow.querySelector( '.btn-view-log' );
-                if ( prev ) prev.textContent = 'Bekijk';
+                if ( prev ) prev.textContent = '🔍';
             }
             e.target.textContent = '\u25b2 Sluit';
             openLinesSection( logId, logRow );
             return;
         }
 
-        /* ── Auto-reconciliatie ──────────────────────────────────────── */
+        /* Auto-reconciliatie */
         if ( e.target.id === 'btn-auto-reconcile' ) {
             if ( ! activeLogId ) return;
             const btn      = e.target;
@@ -446,13 +446,13 @@
             return;
         }
 
-        /* ── Sluit reconciliatie ─────────────────────────────────────── */
+        /* Sluit reconciliatie */
         if ( e.target.id === 'btn-close-lines' ) {
             closeLinesSection();
             return;
         }
 
-        /* ── Reconciliatie acties (lines table) ──────────────────────── */
+        /* Reconciliatie acties (lines table) */
         const wrap = e.target.closest( '.eme-import-actions' );
         const lineId = wrap?.dataset.line || null;
         if ( wrap && e.target.classList.contains( 'btn-ignore-line' ) ) {

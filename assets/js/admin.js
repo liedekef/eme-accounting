@@ -1,9 +1,9 @@
 /* eme-accounting/assets/js/admin.js */
 /* global emeAccounting, Sortable, FTable */
 
-/* ═══════════════════════════════════════════════════════════════════
+/************
  * UTILITIES
- * ═══════════════════════════════════════════════════════════════════ */
+ ************/
 function esc(str) {
     if (str == null) return '';
     return String(str)
@@ -366,7 +366,7 @@ function initSnapSelectRemote(selector, options = {}) {
         document.getElementById('eme-acc-coa-cancel').style.display = 'none';
     }
 
-    /* ── COA auto-generate code on parent change ─────────────────── */
+    /* COA auto-generate code on parent change */
     const coaParentSelect = document.querySelector('.eme-acc-parent-select');
     const coaCodeInput = document.querySelector('.eme-acc-code-input');
     if (coaParentSelect && coaCodeInput) {
@@ -394,7 +394,7 @@ function initSnapSelectRemote(selector, options = {}) {
         });
     }
 
-    /* ── COA drag-and-drop reorder ──────────────────────────────── */
+    /* COA drag-and-drop reorder */
     document.querySelectorAll('.eme-acc-coa-tree').forEach(function (list) {
         if (!window.Sortable) return;
         new Sortable(list, {

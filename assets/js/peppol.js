@@ -88,7 +88,7 @@
         }
     }
 
-    /* ── Inbox table ──────────────────────────────────────────────── */
+    /* Inbox table */
     let table = null;
     const container = document.getElementById('PeppolTableContainer');
 
@@ -238,7 +238,7 @@
         }
     }
 
-    /* ── Detail panel ─────────────────────────────────────────────── */
+    /* Detail panel */
     const detail          = document.getElementById('peppol-detail');
     const detailBody      = document.getElementById('peppol-detail-body');
     const detailTitle     = document.getElementById('peppol-detail-title');
@@ -399,7 +399,7 @@
         });
     }
 
-    /* ── Manual booking ───────────────────────────────────────────── */
+    /* Manual booking */
     const bookingBox        = document.getElementById('peppol-booking');
     const bookingForm       = document.getElementById('peppol-booking-form');
     const bookingCandidates = document.getElementById('peppol-booking-candidates');
@@ -589,7 +589,7 @@
         });
     }
 
-    /* ── Delegated clicks ─────────────────────────────────────────── */
+    /* Delegated clicks */
     document.addEventListener('click', function (e) {
         const bookOpen = e.target.closest('.peppol-book-open');
         if (bookOpen && detailRow) {
@@ -775,7 +775,7 @@
         }
     });
 
-    /* ── Sync now (inbox + settings) ──────────────────────────────── */
+    /* Sync now (inbox + settings) */
     const syncBtn = document.getElementById('peppol-api-sync');
     if (syncBtn) {
         syncBtn.addEventListener('click', function () {
@@ -799,7 +799,7 @@
         });
     }
 
-    /* ── XML upload ───────────────────────────────────────────────── */
+    /* XML upload */
     const xmlBtn = document.getElementById('peppol-xml-import');
     if (xmlBtn) {
         xmlBtn.addEventListener('click', function () {
@@ -846,7 +846,7 @@
         });
     }
 
-    /* ── Settings page actions ────────────────────────────────────── */
+    /* Settings page actions */
     function setText(id, text) {
         const el = document.getElementById(id);
         if (el) el.textContent = text;
