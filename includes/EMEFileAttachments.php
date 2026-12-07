@@ -296,6 +296,21 @@ class EMEFileAttachments {
     }
 
     /**
+     * Read a stored file's bytes (server-side use, e.g. parsing a stored UBL).
+     *
+     * @param  string $stored  Stored filename as returned in get_files()['field_name'].
+     * @return string|false
+     */
+    public function read_file( int $id, string $type, string $stored ) {
+        $dir  = realpath( $this->target_dir( $id, $type ) );
+        $real = $dir !== false ? realpath( $dir . '/' . basename( $stored ) ) : false;
+        if ( $real === false || ! is_file( $real ) || ! str_starts_with( $real, $dir . DIRECTORY_SEPARATOR ) ) {
+            return false;
+        }
+        return file_get_contents( $real ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file
+    }
+
+    /**
      * Build the authenticated download-proxy URL for a stored file.
      *
      * Files are never linked directly; every download goes through the

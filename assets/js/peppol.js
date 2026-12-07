@@ -304,12 +304,22 @@
             }
         } else if (cfg.canManage) {
             statusHtml += ' <button type="button" class="button button-small peppol-book-open">Boek naar dagboek</button>';
-            if (data.booking_status === 'unbooked' && data.processing_status !== 'deleted' &&
-                !(data.booking_candidates && data.booking_candidates.length)) {
-                statusHtml += '<div class="notice notice-info inline" >' +
-                    'Geen gekoppelde boeking en geen passende bestaande boeking gevonden. ' +
-                    'Boek deze factuur naar het dagboek of koppel ze later aan een passende bankboeking.' +
-                    '</div>';
+            if (data.booking_status === 'unbooked' && data.processing_status !== 'deleted') {
+                const matchCount = Array.isArray(data.booking_candidates) ? data.booking_candidates.length : 0;
+                if (!matchCount) {
+                    statusHtml += '<div class="notice notice-info inline" >' +
+                        'Geen gekoppelde boeking en geen passende bestaande boeking gevonden. ' +
+                        'Boek deze factuur naar het dagboek of koppel ze later aan een passende bankboeking.' +
+                        '</div>';
+                } else {
+                    // The server returns at most 10 candidates.
+                    const countText = matchCount >= 10 ? '10 of meer' : String(matchCount);
+                    statusHtml += '<div class="notice notice-info inline" >' +
+                        'Geen gekoppelde boeking, maar er ' + (matchCount === 1 ? 'is ' : 'zijn ') + countText +
+                        ' mogelijke bestaande boeking' + (matchCount === 1 ? '' : 'en') + ' gevonden. ' +
+                        'Klik op &lsquo;Boek naar dagboek&rsquo; om ' + 'ze' + ' te bekijken en te koppelen.' +
+                        '</div>';
+                }
             }
         }
         html += row('Status', statusHtml);

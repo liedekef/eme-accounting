@@ -44,6 +44,7 @@ class Peppol {
         add_action( 'wp_ajax_eme_accounting_peppol_book',    [ __CLASS__, 'ajax_book' ] );
         add_action( 'wp_ajax_eme_accounting_peppol_link',    [ __CLASS__, 'ajax_link_journal' ] );
         add_action( 'wp_ajax_eme_accounting_peppol_unlink',  [ __CLASS__, 'ajax_unlink' ] );
+        add_action( 'wp_ajax_eme_accounting_peppol_xml_pdf', [ __CLASS__, 'ajax_download_xml_pdf' ] );
 
         add_action( 'eme_accounting_journal_deleted', [ __CLASS__, 'on_journal_deleted' ] );
     }
@@ -214,7 +215,7 @@ class Peppol {
         $row->items           = json_decode( (string) $row->items_json, true ) ?: [];
         $row->tax_details     = json_decode( (string) $row->tax_details_json, true ) ?: [];
         $row->attachments     = json_decode( (string) $row->attachments_json, true ) ?: [];
-        $row->files           = self::files_html( (int) $row->id );
+        $row->files           = self::files_html( (int) $row->id ) . self::xml_pdf_links_html( $row );
         $row->invoice_date_display = $row->invoice_date ? eme_localized_date( $row->invoice_date . 'UTC', EME_TIMEZONE ) : '';
         $row->due_date_display     = $row->due_date ? eme_localized_date( $row->due_date . 'UTC', EME_TIMEZONE ) : '';
         $row->received_at_display  = $row->received_at ? eme_localized_datetime( $row->received_at . 'UTC', EME_TIMEZONE ) : '';
@@ -791,6 +792,10 @@ class Peppol {
             }
         }
 
+        if ( ! $rows ) {
+            $rows = self::documents_matching_line_text( $line, $amount, $today );
+        }
+
         foreach ( (array) $rows as $doc ) {
             if ( self::booking_direction( $doc ) !== $direction ) {
                 continue;
@@ -888,6 +893,34 @@ class Peppol {
                 $structured,
                 $date
             ) );
+        }
+
+        // Same amount + the invoice number somewhere in the booking text. Payments
+        // normally follow the invoice date, hence the asymmetric window.
+        if ( ! $rows ) {
+            $needle = self::normalize_token( (string) ( $row->invoice_id ?? '' ) );
+            if ( strlen( $needle ) >= 4 ) {
+                $window = $wpdb->get_results( $wpdb->prepare(
+                    "{$select}
+                       AND j.entry_date BETWEEN DATE_SUB(%s, INTERVAL 30 DAY) AND DATE_ADD(%s, INTERVAL 180 DAY)
+                     ORDER BY ABS(DATEDIFF(j.entry_date, %s)), j.id DESC
+                     LIMIT 50",
+                    $direction,
+                    $amount,
+                    $date,
+                    $date,
+                    $date
+                ) );
+                $rows = array_values( array_filter( (array) $window, static function ( $c ) use ( $needle ) {
+                    foreach ( [ $c->description, $c->bank_statement_ref, $c->bank_statement_seq ] as $field ) {
+                        if ( str_contains( self::normalize_token( (string) $field ), $needle ) ) {
+                            return true;
+                        }
+                    }
+                    return false;
+                } ) );
+                $rows = array_slice( $rows, 0, 10 );
+            }
         }
 
         if ( ! $rows ) {
@@ -1041,6 +1074,155 @@ class Peppol {
             }
         }
         return '';
+    }
+
+    /** Lowercase alphanumerics only, so "2024-0123", "2024/0123" and "20240123" compare equal. */
+    public static function normalize_token( string $value ): string {
+        return preg_replace( '/[^a-z0-9]/', '', strtolower( $value ) );
+    }
+
+    /**
+     * Unlinked documents with the same amount whose invoice number occurs in the
+     * free text of the bank line (description / bank reference, as imported per
+     * bank). The line is used rather than the journal entry, because a line can
+     * also be reconciled with an existing entry that carries other text.
+     *
+     * @return object[]
+     */
+    private static function documents_matching_line_text( object $line, float $amount, string $date ): array {
+        global $wpdb;
+        $table = $wpdb->prefix . self::TABLE;
+
+        $haystacks = array_filter( [
+            self::normalize_token( (string) ( $line->description ?? '' ) ),
+            self::normalize_token( (string) ( $line->bank_ref ?? '' ) ),
+        ] );
+        if ( ! $haystacks ) {
+            return [];
+        }
+
+        $candidates = $wpdb->get_results( $wpdb->prepare(
+            "SELECT * FROM `{$table}`
+             WHERE journal_id IS NULL
+               AND processing_status <> 'deleted'
+               AND invoice_id <> ''
+               AND ( ABS(amount_due - %f) < 0.005 OR ABS(invoice_total - %f) < 0.005 )
+               AND COALESCE(invoice_date, due_date, %s) BETWEEN DATE_SUB(%s, INTERVAL 365 DAY) AND DATE_ADD(%s, INTERVAL 7 DAY)
+             ORDER BY ABS(DATEDIFF(COALESCE(invoice_date, due_date, %s), %s))
+             LIMIT 50",
+            $amount,
+            $amount,
+            $date,
+            $date,
+            $date,
+            $date,
+            $date
+        ) );
+
+        $out = [];
+        foreach ( (array) $candidates as $doc ) {
+            $needle = self::normalize_token( (string) $doc->invoice_id );
+            if ( strlen( $needle ) < 4 ) {
+                continue;
+            }
+            foreach ( $haystacks as $haystack ) {
+                if ( str_contains( $haystack, $needle ) ) {
+                    $out[] = $doc;
+                    break;
+                }
+            }
+        }
+        return $out;
+    }
+
+    /* ------------------------------------------------------------------
+     * PDF embedded in the stored UBL XML
+     * ------------------------------------------------------------------ */
+
+    /** @return array<int,array{name:string,b64:string}> Embedded PDFs, keyed by node index. */
+    private static function ubl_pdf_nodes( string $xml ): array {
+        if ( $xml === '' || ! str_contains( $xml, 'EmbeddedDocumentBinaryObject' ) ) {
+            return [];
+        }
+        $dom  = new \DOMDocument();
+        $prev = libxml_use_internal_errors( true );
+        $ok   = $dom->loadXML( $xml, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_PARSEHUGE );
+        libxml_clear_errors();
+        libxml_use_internal_errors( $prev );
+        if ( ! $ok ) {
+            return [];
+        }
+
+        $out   = [];
+        $xpath = new \DOMXPath( $dom );
+        foreach ( $xpath->query( '//*[local-name()="EmbeddedDocumentBinaryObject"]' ) as $i => $node ) {
+            $name = (string) $node->getAttribute( 'filename' );
+            $mime = strtolower( (string) $node->getAttribute( 'mimeCode' ) );
+            if ( $mime === 'application/pdf' || strtolower( pathinfo( $name, PATHINFO_EXTENSION ) ) === 'pdf' ) {
+                $out[ $i ] = [ 'name' => $name, 'b64' => (string) $node->textContent ];
+            }
+        }
+        return $out;
+    }
+
+    private static function stored_ubl_xml( int $row_id ): string {
+        $atts  = self::get_attachments();
+        $files = $atts->get_files( $row_id, self::TYPE, 'ubl' );
+        if ( ! $files ) {
+            return '';
+        }
+        $xml = $atts->read_file( $row_id, self::TYPE, (string) $files[0]['field_name'] );
+        return is_string( $xml ) ? $xml : '';
+    }
+
+    /** Download links for PDFs embedded in the stored XML (only when no real PDF is stored). */
+    private static function xml_pdf_links_html( object $row ): string {
+        $row_id = (int) $row->id;
+        if ( self::get_attachments()->get_files( $row_id, self::TYPE, 'pdf' ) ) {
+            return '';
+        }
+        $html = '';
+        foreach ( self::ubl_pdf_nodes( self::stored_ubl_xml( $row_id ) ) as $i => $node ) {
+            $url = add_query_arg( [
+                'action' => 'eme_accounting_peppol_xml_pdf',
+                'id'     => $row_id,
+                'n'      => $i,
+                'nonce'  => wp_create_nonce( 'eme_accounting_nonce' ),
+            ], admin_url( 'admin-ajax.php' ) );
+            $label = $node['name'] !== '' ? $node['name'] : __( 'PDF', 'eme-accounting' );
+            $html .= '<div><a href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a> <span class="description">(' . esc_html__( 'uit XML', 'eme-accounting' ) . ')</span></div>';
+        }
+        return $html;
+    }
+
+    public static function ajax_download_xml_pdf(): void {
+        check_ajax_referer( 'eme_accounting_nonce', 'nonce' );
+        Capabilities::require_view_ajax( 'peppol' );
+
+        $id    = isset( $_GET['id'] ) ? (int) $_GET['id'] : 0;
+        $n     = isset( $_GET['n'] ) ? (int) $_GET['n'] : 0;
+        $nodes = self::ubl_pdf_nodes( self::stored_ubl_xml( $id ) );
+        $pdf   = isset( $nodes[ $n ] ) ? base64_decode( preg_replace( '/\s+/', '', $nodes[ $n ]['b64'] ), true ) : false;
+        if ( $pdf === false || strncmp( $pdf, '%PDF', 4 ) !== 0 ) {
+            wp_die( 'PDF not found.', '', [ 'response' => 404 ] );
+        }
+
+        $name = sanitize_file_name( $nodes[ $n ]['name'] !== '' ? $nodes[ $n ]['name'] : 'document-' . $id . '.pdf' );
+        if ( strtolower( pathinfo( $name, PATHINFO_EXTENSION ) ) !== 'pdf' ) {
+            $name .= '.pdf';
+        }
+
+        while ( ob_get_level() > 0 ) {
+            ob_end_clean();
+        }
+        status_header( 200 );
+        header( 'Content-Type: application/pdf' );
+        header( 'X-Content-Type-Options: nosniff' );
+        header( 'Content-Disposition: attachment; filename="' . $name . '"' );
+        header( 'Content-Length: ' . (string) strlen( $pdf ) );
+        header( 'Cache-Control: no-store, no-cache, must-revalidate' );
+        echo $pdf; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- binary PDF
+        exit;
     }
 
     private static function files_html( int $row_id ): string {

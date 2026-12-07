@@ -458,6 +458,48 @@ class Import {
             if ( $id ) return $id;
         }
 
+        // Several Peppol bookings can share an amount: prefer the one whose
+        // invoice number occurs in the line's free text.
+        $haystacks = array_filter( [
+            Peppol::normalize_token( (string) ( $line->description ?? '' ) ),
+            Peppol::normalize_token( (string) ( $line->bank_ref ?? '' ) ),
+        ] );
+        if ( $haystacks ) {
+            $peppol_rows = $wpdb->get_results(
+                $wpdb->prepare(
+                    "SELECT j.id, p.invoice_id FROM `{$wpdb->prefix}emeacc_journal` j
+                     INNER JOIN `{$wpdb->prefix}emeacc_peppol_documents` p ON p.journal_id = j.id
+                     WHERE j.account_id = %d
+                       AND j.amount     = %f
+                       AND j.direction  = %s
+                       AND j.transfer_id IS NULL
+                       AND j.is_closing_entry = 0
+                       AND p.invoice_id <> ''
+                       AND NOT EXISTS ( SELECT 1 FROM `{$wpdb->prefix}emeacc_import_lines` il WHERE il.journal_id = j.id )
+                       AND j.entry_date BETWEEN DATE_SUB(%s, INTERVAL 365 DAY) AND DATE_ADD(%s, INTERVAL 7 DAY)
+                     ORDER BY ABS(DATEDIFF(j.entry_date, %s))
+                     LIMIT 20",
+                    $account_id,
+                    abs( (float) $line->amount ),
+                    (float) $line->amount >= 0 ? 'in' : 'out',
+                    $line->transaction_date,
+                    $line->transaction_date,
+                    $line->transaction_date
+                )
+            );
+            foreach ( (array) $peppol_rows as $candidate ) {
+                $needle = Peppol::normalize_token( (string) $candidate->invoice_id );
+                if ( strlen( $needle ) < 4 ) {
+                    continue;
+                }
+                foreach ( $haystacks as $haystack ) {
+                    if ( str_contains( $haystack, $needle ) ) {
+                        return (int) $candidate->id;
+                    }
+                }
+            }
+        }
+
         // A Peppol booking is made on the invoice date, while the bank
         // payment can arrive months later. Match those entries before the
         // narrow ±3 day window, otherwise the payment would be booked twice.
@@ -527,8 +569,19 @@ class Import {
      * @return array<int,array>|\WP_Error
      */
     private static function parse_bnp_csv( string $content ): array|\WP_Error {
-        $s = self::get_column_schema()['bnp'];
-        return self::parse_csv_generic( $content, ';', $s['required'], $s['optional'] );
+        $s    = self::get_column_schema()['bnp'];
+        $rows = self::parse_csv_generic( $content, ';', $s['required'], $s['optional'] );
+        if ( is_wp_error( $rows ) ) {
+            return $rows;
+        }
+        // A booking needs a description: fall back to the counterparty name.
+        foreach ( $rows as &$row ) {
+            if ( ( $row['description'] ?? '' ) === '' ) {
+                $row['description'] = $row['counterparty_name'] ?? '';
+            }
+        }
+        unset( $row );
+        return $rows;
     }
 
     private static function parse_kbc_csv( string $content ): array|\WP_Error {
@@ -597,10 +650,11 @@ class Import {
                 'required' => [
                     'date'             => 'Datum',
                     'amount'           => 'Bedrag',
-                    'description'      => 'Naam van de rekening van de tegenpartij',
+                    'description'      => 'Omschrijving',
                     'counterparty_iban'=> 'Rekening van de tegenpartij',
                 ],
                 'optional' => [
+                    'counterparty_name'=> 'Naam van de rekening van de tegenpartij',
                     'structured_ref'   => 'Gestructureerde mededeling',
                     'bank_ref'         => 'Referentie',
                 ],
