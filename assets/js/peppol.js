@@ -115,6 +115,13 @@
                 id: {
                     title: '#', key: true, list: false
                 },
+                received_at: {
+                    title: 'Ontvangstdatum',
+                    display: function (data) {
+                        return '<span style="font-size:11px;color:#646970">' +
+                            E(data.record.received_at_display || data.value || '') + '</span>';
+                    }
+                },
                 invoice_date: {
                     title: 'Factuurdatum',
                     display: function (data) {
@@ -187,13 +194,6 @@
                                 E(data.record.journal_id) + '</a>';
                         }
                         return html;
-                    }
-                },
-                received_at: {
-                    title: 'Ontvangen',
-                    display: function (data) {
-                        return '<span style="font-size:11px;color:#646970">' +
-                            E(data.record.received_at_display || data.value || '') + '</span>';
                     }
                 },
                 files: {
