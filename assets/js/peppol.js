@@ -52,7 +52,7 @@
 
     function actionButton(className, icon, id, title) {
         return '<button type="button" class="button button-small ' + className + '" data-id="' +
-            E(id) + '" title="' + E(title) + '" aria-label="' + E(title) + '" style="line-height:1;padding:3px 5px;border:0">' +
+            E(id) + '" title="' + E(title) + '" aria-label="' + E(title) + '">' +
             actionIcons[icon] + '</button>';
     }
 
@@ -116,19 +116,10 @@
                     title: '#', key: true, list: false
                 },
                 received_at: {
-                    title: 'Ontvangstdatum',
-                    display: function (data) {
-                        return '<span style="font-size:11px;color:#646970">' +
-                            E(data.record.received_at_display || data.value || '') + '</span>';
-                    }
+                    title: 'Ontvangen op',
                 },
                 invoice_date: {
                     title: 'Factuurdatum',
-                    display: function (data) {
-                        return data.record.invoice_date_display
-                            ? E(data.record.invoice_date_display)
-                            : E(data.value || '');
-                    }
                 },
                 invoice_id: {
                     title: 'Factuurnummer',
@@ -137,11 +128,7 @@
                     }
                 },
                 extracted_info: {
-                    title: 'Onderwerp',
-                    display: function (data) {
-                        if (!data.value) return '';
-                        return '<span style="font-size:12px;color:#50575e">' + E(data.value) + '</span>';
-                    }
+                    title: 'Onderwerp'
                 },
                 vendor_name: {
                     title: 'Leverancier',
@@ -198,10 +185,7 @@
                 },
                 files: {
                     title: 'Bestanden', sortable: false,
-                    visibility: 'hidden',
-                    display: function (data) {
-                        return data.value || '';
-                    }
+                    visibility: 'hidden'
                 },
                 _actions: {
                     title: 'Acties', sortable: false,
@@ -278,8 +262,8 @@
         html += row('Factuurnummer', E(data.invoice_id || ''));
         html += row('Onderwerp', E(data.extracted_info || ''));
         html += row('Type', E(typeLabels[data.document_type] || data.document_type || ''));
-        html += row('Factuurdatum', E(data.invoice_date_display || data.invoice_date || ''));
-        html += row('Vervaldatum', E(data.due_date_display || data.due_date || ''));
+        html += row('Factuurdatum', E(data.invoice_date || ''));
+        html += row('Vervaldatum', E(data.due_date || ''));
         html += row('Leverancier', E(data.vendor_name || '') +
             (data.vendor_tax_id ? '<br><span style="color:#646970">' + E(data.vendor_tax_id) + '</span>' : '') +
             (data.vendor_email ? '<br><span style="color:#646970">' + E(data.vendor_email) + '</span>' : ''));
@@ -326,8 +310,8 @@
         if (data.status === 'autom_paid') {
             html += row('Betaling', 'Automatisch betaald of geïnd — geen manuele betaling nodig.');
         }
-        html += row('Ontvangen', E(data.received_at_display || data.received_at || ''));
-        html += row('Opgehaald', E(data.fetched_at_display || data.fetched_at || ''));
+        html += row('Ontvangen', E(data.received_at || ''));
+        html += row('Opgehaald', E(data.fetched_at || ''));
         if (data.last_error) {
             html += row('Laatste fout', '<span style="color:#d63638">' + E(data.last_error) + '</span>');
         }
@@ -563,7 +547,7 @@
                 '<th>Datum</th><th>Omschrijving</th><th>Referentie</th><th>Bedrag</th><th>Status</th><th></th>' +
                 '</tr></thead><tbody>';
             candidates.forEach(function (candidate) {
-                html += '<tr><td>' + E(candidate.entry_date_display || candidate.entry_date) + '</td>' +
+                html += '<tr><td>' + E(candidate.entry_date) + '</td>' +
                     '<td>' + E(candidate.description) + '</td>' +
                     '<td>' + E(candidate.bank_statement_ref || '') + '</td>' +
                     '<td class="amount">' + fmtCur(candidate.amount) + '</td>' +

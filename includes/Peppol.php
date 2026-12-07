@@ -160,14 +160,14 @@ class Peppol {
 
         $records = [];
         foreach ( (array) $rows as $row ) {
-            $row->invoice_date_display = $row->invoice_date ? eme_localized_date( $row->invoice_date . 'UTC', EME_TIMEZONE ) : '';
-            $row->due_date_display     = $row->due_date ? eme_localized_date( $row->due_date . 'UTC', EME_TIMEZONE ) : '';
-            $row->received_at_display  = $row->received_at ? eme_localized_datetime( $row->received_at . 'UTC', EME_TIMEZONE ) : '';
+            $row->invoice_date = $row->invoice_date ? eme_localized_date( $row->invoice_date . 'UTC', EME_TIMEZONE ) : '';
+            $row->due_date     = $row->due_date ? eme_localized_date( $row->due_date . 'UTC', EME_TIMEZONE ) : '';
+            $row->received_at  = $row->received_at ? eme_localized_datetime( $row->received_at . 'UTC', EME_TIMEZONE ) : '';
             $row->journal_edit_url     = ! empty( $row->journal_id ) ? admin_url( 'admin.php?page=emeaccounting-journal&edit=' . (int) $row->journal_id ) : '';
             $row->status               = self::display_status( $row );
             $row->booking_status       = self::booking_state( $row );
             $row->payment_qr_available = EpcQr::is_payable( $row ) ? 1 : 0;
-            $row->deleted_at_display   = ! empty( $row->deleted_at ) ? eme_localized_date( $row->deleted_at . 'UTC', EME_TIMEZONE ) : '';
+            $row->deleted_at   = ! empty( $row->deleted_at ) ? eme_localized_date( $row->deleted_at . 'UTC', EME_TIMEZONE ) : '';
             $row->files                = self::files_html( (int) $row->id );
             unset( $row->journal_is_reconciled );
             $records[]                 = $row;
@@ -216,17 +216,17 @@ class Peppol {
         $row->tax_details     = json_decode( (string) $row->tax_details_json, true ) ?: [];
         $row->attachments     = json_decode( (string) $row->attachments_json, true ) ?: [];
         $row->files           = self::files_html( (int) $row->id ) . self::xml_pdf_links_html( $row );
-        $row->invoice_date_display = $row->invoice_date ? eme_localized_date( $row->invoice_date . 'UTC', EME_TIMEZONE ) : '';
-        $row->due_date_display     = $row->due_date ? eme_localized_date( $row->due_date . 'UTC', EME_TIMEZONE ) : '';
-        $row->received_at_display  = $row->received_at ? eme_localized_datetime( $row->received_at . 'UTC', EME_TIMEZONE ) : '';
-        $row->fetched_at_display   = $row->fetched_at ? eme_localized_datetime( $row->fetched_at . 'UTC', EME_TIMEZONE ) : '';
+        $row->invoice_date    = $row->invoice_date ? eme_localized_date( $row->invoice_date . 'UTC', EME_TIMEZONE ) : '';
+        $row->due_date        = $row->due_date ? eme_localized_date( $row->due_date . 'UTC', EME_TIMEZONE ) : '';
+        $row->received_at     = $row->received_at ? eme_localized_datetime( $row->received_at . 'UTC', EME_TIMEZONE ) : '';
+        $row->fetched_at      = $row->fetched_at ? eme_localized_datetime( $row->fetched_at . 'UTC', EME_TIMEZONE ) : '';
         $row->journal_edit_url = ! empty( $row->journal_id ) ? admin_url( 'admin.php?page=emeaccounting-journal&edit=' . (int) $row->journal_id ) : '';
         $row->status           = self::display_status( $row );
         $row->booking_status   = self::booking_state( $row );
         $row->booking_candidates  = empty( $row->journal_id ) ? self::booking_candidates( $row ) : [];
         $row->booking_match_count = count( $row->booking_candidates );
         $row->payment_qr       = EpcQr::for_document( $row );
-        $row->deleted_at_display = ! empty( $row->deleted_at ) ? eme_localized_date( $row->deleted_at . 'UTC', EME_TIMEZONE ) : '';
+        $row->deleted_at       = ! empty( $row->deleted_at ) ? eme_localized_date( $row->deleted_at . 'UTC', EME_TIMEZONE ) : '';
         unset( $row->journal_is_reconciled );
 
         wp_send_json_success( $row );
@@ -945,8 +945,7 @@ class Peppol {
             }
             $out[] = [
                 'id'                 => (int) $candidate->id,
-                'entry_date'         => (string) $candidate->entry_date,
-                'entry_date_display' => eme_localized_date( $candidate->entry_date . 'UTC', EME_TIMEZONE ),
+                'entry_date'         => eme_localized_date( $candidate->entry_date . 'UTC', EME_TIMEZONE ),
                 'description'        => (string) $candidate->description,
                 'amount'             => (float) $candidate->amount,
                 'direction'          => (string) $candidate->direction,

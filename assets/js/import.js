@@ -393,7 +393,7 @@
                 title: i18n.action, list: true, create: false, edit: false, sorting: false,
                 visibility: 'fixed',
                 display: ( { record } ) =>
-                    `<button class="button button-small btn-view-log" data-log="${record.id}">Bekijk</button>`,
+                    `<button class="button button-small btn-view-log" data-log="${record.id}">🔍</button>`,
             },
         },
     } );
