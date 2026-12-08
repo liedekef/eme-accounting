@@ -105,6 +105,45 @@ class Assets {
         if ( $plugin_page === 'emeaccounting-journal' ) {
             wp_enqueue_script( 'emeaccounting-journal', EME_ACCOUNTING_URL . 'assets/js/journal.js', [ 'emeaccounting' ], EME_ACCOUNTING_VERSION, true );
         }
+        if ( $plugin_page === 'emeaccounting-volunteers' ) {
+            wp_enqueue_script( 'emeaccounting-volunteers', EME_ACCOUNTING_URL . 'assets/js/volunteers.js', [ 'emeaccounting', 'emeaccounting-ftable' ], EME_ACCOUNTING_VERSION, true );
+            wp_localize_script( 'emeaccounting-volunteers', 'emeAccountingVolunteers', [
+                'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+                'nonce'   => wp_create_nonce( 'eme_accounting_nonce' ),
+                'i18n'    => [
+                    'save' => __( 'Opslaan', 'eme-accounting' ),
+                    'saving' => __( 'Opslaan…', 'eme-accounting' ),
+                    'saved' => __( 'Opgeslagen', 'eme-accounting' ),
+                    'error' => __( 'Er is een fout opgetreden.', 'eme-accounting' ),
+                    'vol_register' => __( 'Register', 'eme-accounting' ),
+                    'vol_totals' => __( 'Overzicht per persoon', 'eme-accounting' ),
+                    'vol_date' => __( 'Datum', 'eme-accounting' ),
+                    'vol_person' => __( 'Vrijwilliger', 'eme-accounting' ),
+                    'vol_email' => __( 'E-mail', 'eme-accounting' ),
+                    'vol_type' => __( 'Soort', 'eme-accounting' ),
+                    'vol_label' => __( 'Omschrijving', 'eme-accounting' ),
+                    'vol_details' => __( 'Details', 'eme-accounting' ),
+                    'vol_amount' => __( 'Bedrag', 'eme-accounting' ),
+                    'vol_status' => __( 'Status', 'eme-accounting' ),
+                    'vol_status_confirmed' => __( 'Bevestigd', 'eme-accounting' ),
+                    'vol_status_proposed' => __( 'Voorstel', 'eme-accounting' ),
+                    'vol_status_ignored' => __( 'Genegeerd', 'eme-accounting' ),
+                    'vol_proof' => __( 'Bewijs', 'eme-accounting' ),
+                    'vol_actions' => __( 'Acties', 'eme-accounting' ),
+                    'vol_confirm' => __( 'Bevestig', 'eme-accounting' ),
+                    'vol_ignore' => __( 'Negeer', 'eme-accounting' ),
+                    'vol_delete' => __( 'Verwijder', 'eme-accounting' ),
+                    'vol_entries' => __( 'Aantal', 'eme-accounting' ),
+                    'vol_total' => __( 'Totaal forfait', 'eme-accounting' ),
+                    'vol_year_limit' => __( 'Jaarplafond', 'eme-accounting' ),
+                    'vol_notes' => __( 'Opmerkingen', 'eme-accounting' ),
+                    'vol_over_limit' => __( 'Plafond overschreden. Toch opslaan?', 'eme-accounting' ),
+                    'vol_save_anyway' => __( 'Toch opslaan', 'eme-accounting' ),
+                    'cancel' => __( 'Annuleren', 'eme-accounting' ),
+                    'confirm_delete' => __( 'Zeker verwijderen?', 'eme-accounting' ),
+                ],
+            ] );
+        }
         if ( $plugin_page === 'emeaccounting-import' ) {
             $coa_accounts = ChartOfAccounts::get_dropdown();
             // Build COA option arrays for ftable (direction-filtered, category headers excluded)

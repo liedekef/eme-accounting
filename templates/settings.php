@@ -13,7 +13,8 @@ $vat_liable = (bool) ( $config->vat_liable ?? false );
 if ( isset( $_POST['eme_accounting_settings_nonce'] )
     && Capabilities::can_manage( 'settings' )
     && check_admin_referer( 'eme_accounting_settings', 'eme_accounting_settings_nonce' ) ) {
-    $settings = [
+    $old_settings = get_option( 'eme_accounting_settings', [] );
+    $settings = array_merge( is_array( $old_settings ) ? $old_settings : [], [
         'default_income_account' => (int) eme_sanitize_request( $_POST['default_income_account'] ?? 0 ), //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
         'delete_on_uninstall'    => sanitize_key( eme_sanitize_request( $_POST['delete_on_uninstall'] ?? 'no' ) ), //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
         'eme_scope'              => eme_sanitize_request( $_POST['eme_scope'] ?? '-3m--12m' ), //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
@@ -21,12 +22,12 @@ if ( isset( $_POST['eme_accounting_settings_nonce'] )
         'eme_exclude_cat_ids'    => eme_sanitize_request( $_POST['eme_exclude_cat_ids'] ?? [] ), //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
         'eme_auto_booking'       => (int) (bool) eme_sanitize_request( $_POST['eme_auto_booking'] ?? 0 ), //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
         'default_coa'            => (int) eme_sanitize_request( $_POST['default_coa'] ?? 0 ), //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-    ];
+    ] );
     if ( $settings['eme_auto_booking'] && ! $settings['default_coa'] ) {
         echo '<div class="notice notice-error"><p>' . esc_html__( 'Kies een resultatenrekening aub.', 'eme-accounting' ) . '</p></div>';
     } else {
         // Preserve the weekly-rebuild setting, which is saved via its own form/handler below.
-        $settings['weekly_rebuild_totals'] = (int) ( get_option( 'eme_accounting_settings', [] )['weekly_rebuild_totals'] ?? 0 );
+        $settings['weekly_rebuild_totals'] = (int) ( $old_settings['weekly_rebuild_totals'] ?? 0 );
         update_option( 'eme_accounting_settings', $settings );
         update_option( 'eme_accounting_delete_on_uninstall', $settings['delete_on_uninstall'] );
         echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Instellingen opgeslagen.', 'eme-accounting' ) . '</p></div>';
@@ -76,6 +77,27 @@ if ( isset( $_POST['emeacc_vat_nonce'] )
         Vat::save_custom( sanitize_text_field( wp_unslash( $_POST['vat_rates_custom'] ?? '' ) ) );
         echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'BTW-tarieven opgeslagen.', 'eme-accounting' ) . '</p></div>';
     }
+}
+
+// ── Handle: volunteers settings ─────────────────────────────────────────────
+if ( isset( $_POST['eme_accounting_volunteers_settings_nonce'] )
+    && Capabilities::can_manage( 'settings' )
+    && check_admin_referer( 'eme_accounting_volunteers_settings', 'eme_accounting_volunteers_settings_nonce' ) ) {
+    $settings = get_option( 'eme_accounting_settings', [] );
+    if ( ! is_array( $settings ) ) {
+        $settings = [];
+    }
+    $settings['vol_group_id'] = (int) eme_sanitize_request( $_POST['vol_group_id'] ?? 0 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+    $vol_cats = [];
+    if ( isset( $_POST['vol_task_categories_present'] ) ) {
+        $vol_cats = array_map( 'intval', (array) ( $_POST['vol_task_categories'] ?? [] ) ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        $vol_cats = array_values( array_filter( $vol_cats ) );
+    } else {
+        $vol_cats = array_map( 'intval', (array) ( $settings['vol_task_categories'] ?? [] ) );
+    }
+    $settings['vol_task_categories'] = $vol_cats;
+    update_option( 'eme_accounting_settings', $settings );
+    echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Instellingen opgeslagen.', 'eme-accounting' ) . '</p></div>';
 }
 
 // ── Handle: Peppol inbox ────────────────────────────────────────────────────
@@ -205,6 +227,10 @@ $active_tab   = sanitize_key( $_GET['tab'] ?? 'general' );
     <a href="<?php echo esc_url( add_query_arg( 'tab', 'peppol' ) ); ?>"
         class="nav-tab <?php echo $active_tab === 'peppol' ? 'nav-tab-active' : ''; ?>">
         <?php esc_html_e( 'Peppol', 'eme-accounting' ); ?>
+    </a>
+    <a href="<?php echo esc_url( add_query_arg( 'tab', 'volunteers' ) ); ?>"
+       class="nav-tab <?php echo $active_tab === 'volunteers' ? 'nav-tab-active' : ''; ?>">
+        <?php esc_html_e( 'Vrijwilligers', 'eme-accounting' ); ?>
     </a>
     <a href="<?php echo esc_url( add_query_arg( 'tab', 'advanced' ) ); ?>"
        class="nav-tab <?php echo $active_tab === 'advanced' ? 'nav-tab-active' : ''; ?>">
@@ -515,6 +541,68 @@ foreach ( array_keys( $all_roles ) as $slug ) {
        </div>
    </fieldset>
    </form>
+
+<?php elseif ( $active_tab === 'volunteers' ): ?>
+
+<?php
+$eme_groups = function_exists( 'eme_get_groups' ) ? eme_get_groups() : [];
+$vol_settings = wp_parse_args( get_option( 'eme_accounting_settings', [] ), [
+    'vol_group_id'        => 0,
+    'vol_task_categories' => [],
+] );
+$vol_cats = array_map( 'intval', (array) ( $vol_settings['vol_task_categories'] ?? [] ) );
+$vzw_cfg = \EMEVzw\Config::get();
+?>
+
+<form method="post">
+<?php wp_nonce_field( 'eme_accounting_volunteers_settings', 'eme_accounting_volunteers_settings_nonce' ); ?>
+<div class="eme-acc-form-box">
+<h2><?php esc_html_e( 'Vrijwilligersvergoedingen', 'eme-accounting' ); ?></h2>
+<p class="description"><?php
+    printf( //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        esc_html__( 'De dag-/jaarplafonds en kilometertarieven worden beheerd in %s. Hier stel je enkel de EME-koppeling voor het vrijwilligersregister in.', 'eme-accounting' ),
+        '<a href="' . esc_url( admin_url( 'admin.php?page=emevzwhelper-config&tab=volunteers' ) ) . '">' . esc_html__( 'EME VZW Helper instellingen', 'eme-accounting' ) . '</a>'
+    );
+?></p>
+<table class="form-table">
+<tr>
+    <th><?php esc_html_e( 'Huidige plafonds/tarieven (uit VZW Helper)', 'eme-accounting' ); ?></th>
+    <td>
+        <?php esc_html_e( 'Dagplafond', 'eme-accounting' ); ?>: <b><?php echo esc_html( number_format_i18n( (float) ( $vzw_cfg->vol_day_limit ?? 0 ), 2 ) ); ?></b> &nbsp;
+        <?php esc_html_e( 'Jaarplafond', 'eme-accounting' ); ?>: <b><?php echo esc_html( number_format_i18n( (float) ( $vzw_cfg->vol_year_limit ?? 0 ), 2 ) ); ?></b> &nbsp;
+        <?php esc_html_e( 'Auto €/km', 'eme-accounting' ); ?>: <b><?php echo esc_html( number_format_i18n( (float) ( $vzw_cfg->vol_km_rate_car ?? 0 ), 4 ) ); ?></b> &nbsp;
+        <?php esc_html_e( 'Fiets €/km', 'eme-accounting' ); ?>: <b><?php echo esc_html( number_format_i18n( (float) ( $vzw_cfg->vol_km_rate_bike ?? 0 ), 4 ) ); ?></b>
+    </td>
+</tr>
+<tr>
+    <th><?php esc_html_e( 'EME-groep van de vrijwilligers (optioneel)', 'eme-accounting' ); ?></th>
+    <td>
+        <select name="vol_group_id">
+            <option value="0"><?php esc_html_e( '— Geen —', 'eme-accounting' ); ?></option>
+            <?php foreach ( $eme_groups as $g ): ?>
+            <option value="<?php echo (int) $g['group_id']; ?>" <?php echo selected( (int) ( $vol_settings['vol_group_id'] ?? 0 ), (int) $g['group_id'], false ); ?>><?php echo esc_html( $g['name'] ); ?></option>
+            <?php endforeach; ?>
+        </select>
+        <p class="description"><?php esc_html_e( 'Enkel om te waarschuwen als iemand een vergoeding krijgt maar niet in deze groep zit. Er wordt niets naar EME geschreven.', 'eme-accounting' ); ?></p>
+    </td>
+</tr>
+<tr>
+    <th><?php esc_html_e( 'Taakinschrijvingen importeren uit deze event-categorieën', 'eme-accounting' ); ?></th>
+    <td>
+        <input type="hidden" name="vol_task_categories_present" value="1">
+        <?php foreach ( eme_get_categories() as $cat ): ?>
+        <label style="display:inline-flex;align-items:center;gap:4px;margin-right:12px">
+            <input type="checkbox" name="vol_task_categories[]" value="<?php echo (int) $cat['category_id']; ?>" <?php echo checked( in_array( (int) $cat['category_id'], $vol_cats, true ), true, false ); ?>>
+            <?php echo esc_html( $cat['category_name'] ); ?>
+        </label>
+        <?php endforeach; ?>
+        <p class="description"><?php esc_html_e( 'Alleen taken van events in de aangevinkte categorieën kunnen als voorstel geïmporteerd worden. Niets aangevinkt = geen import.', 'eme-accounting' ); ?></p>
+    </td>
+</tr>
+</table>
+</div>
+<p><button type="submit" class="button button-primary"><?php esc_html_e( 'Instellingen opslaan', 'eme-accounting' ); ?></button></p>
+</form>
 
 <?php elseif ( $active_tab === 'peppol' ): ?>
 <?php

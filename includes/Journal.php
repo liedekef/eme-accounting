@@ -434,11 +434,19 @@ class Journal {
         check_ajax_referer( 'eme_accounting_nonce', 'nonce' );
 
         $type = isset( $_POST['type'] ) ? sanitize_key( $_POST['type'] ) : '';
-        // Peppol attachments are stored by the Peppol class but share the
-        // same download/delete proxy action.
+        // Peppol/volunteer attachments are stored by their own classes but share
+        // the same download/delete proxy action.
         if ( $type === 'peppol' ) {
             \EMEAccounting\Peppol::ajax_delete_attachment();
             return;
+        }
+        if ( $type === 'vol' ) {
+            Capabilities::require_manage_ajax( 'volunteers' );
+            if ( class_exists( '\EMEAccounting\Volunteers' ) ) {
+                \EMEAccounting\Volunteers::get_attachments()->ajax_delete();
+                return;
+            }
+            wp_send_json_error( 'Invalid attachment type.' );
         }
 
         Capabilities::require_manage_ajax( 'journal' );
@@ -457,11 +465,19 @@ class Journal {
         check_ajax_referer( 'eme_accounting_nonce', 'nonce' );
 
         $type = isset( $_GET['type'] ) ? sanitize_key( $_GET['type'] ) : '';
-        // Peppol attachments are stored by the Peppol class but share the
-        // same download/delete proxy action.
+        // Peppol/volunteer attachments are stored by their own classes but share
+        // the same download/delete proxy action.
         if ( $type === 'peppol' ) {
             \EMEAccounting\Peppol::ajax_download_attachment();
             return;
+        }
+        if ( $type === 'vol' ) {
+            Capabilities::require_view_ajax( 'volunteers' );
+            if ( class_exists( '\EMEAccounting\Volunteers' ) ) {
+                \EMEAccounting\Volunteers::get_attachments()->ajax_download();
+                return;
+            }
+            wp_die( 'Invalid attachment type.', '', [ 'response' => 400 ] );
         }
 
         Capabilities::require_view_ajax( 'journal' );

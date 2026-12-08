@@ -63,6 +63,7 @@ function eme_accounting_init(): void {
     EMEAccounting\PeppolEInvoice::init();
     EMEAccounting\PeppolImap::init();
     EMEAccounting\Stock::init();
+    EMEAccounting\Volunteers::init();
     EMEAccounting\Depreciation::init();
     EMEAccounting\Budget::init();
     EMEAccounting\Patrimony::init();

@@ -22,7 +22,7 @@ defined( 'ABSPATH' ) || exit;
 class Installer {
 
     const DB_VERSION_OPTION = 'eme_accounting_db_version';
-    const DB_VERSION        = '29';
+    const DB_VERSION        = '30';
     const CRON_HOOK         = 'eme_accounting_weekly_rebuild_totals';
 
     /**
@@ -205,6 +205,10 @@ class Installer {
         if ( $current_version && $current_version < 29 ) {
             // Show a short subject (first invoice line) in the inbox.
             self::migrate_peppol_extracted_info();
+        }
+        if ( $current_version && $current_version < 30 ) {
+            // Volunteers register moved from eme-vzw-helper to eme-accounting.
+            \EMEAccounting\Capabilities::ensure_page_caps_from_profile( 'volunteers' );
         }
     }
 
@@ -702,6 +706,31 @@ class Installer {
             KEY idx_status (processing_status),
             KEY idx_deleted_at (deleted_at)
         ) $charset;" ); //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+        // ── Volunteer compensations ─────────────────────────────────────
+        $wpdb->query( "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}emeacc_vol_comp (
+            id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            person_id     BIGINT UNSIGNED NOT NULL,
+            person_name   VARCHAR(160) NOT NULL DEFAULT '',
+            person_email  VARCHAR(190) NOT NULL DEFAULT '',
+            label         VARCHAR(150) NOT NULL DEFAULT '',
+            comp_type     VARCHAR(20)  NOT NULL DEFAULT 'forfait',
+            travel_mode   VARCHAR(10)  NOT NULL DEFAULT '',
+            km            DECIMAL(10,2) NULL,
+            km_rate       DECIMAL(10,4) NULL,
+            start_date    DATE         NOT NULL,
+            end_date      DATE         DEFAULT NULL,
+            amount        DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+            status        VARCHAR(20)  NOT NULL DEFAULT 'proposed',
+            task_signup_id BIGINT UNSIGNED DEFAULT NULL,
+            notes         TEXT         NULL,
+            created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            created_by    BIGINT UNSIGNED DEFAULT NULL,
+            PRIMARY KEY (id),
+            UNIQUE KEY uniq_signup (task_signup_id),
+            KEY idx_person (person_id, start_date),
+            KEY idx_status (status, start_date)
+        ) $charset;" ); //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
     }
 
     /* ------------------------------------------------------------------
@@ -710,6 +739,7 @@ class Installer {
     private static function drop_tables(): void {
         global $wpdb;
         $tables = [
+            'emeacc_vol_comp',
             'emeacc_peppol_documents',
             'emeacc_patrimony',
             'emeacc_fiscal_years',

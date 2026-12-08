@@ -43,6 +43,7 @@ class Menu {
             [ 'emeaccounting-fiscal-years', __( 'Boekjaren', 'eme-accounting' ),              'fiscalyears',  [ __CLASS__, 'page_fiscal_years' ] ],
             [ 'emeaccounting-coa',          __( 'Rekeningstelsel', 'eme-accounting' ),        'coa',          [ __CLASS__, 'page_coa' ] ],
             [ 'emeaccounting-accounts',     __( 'Financiële Rekeningen', 'eme-accounting' ),  'accounts',     [ __CLASS__, 'page_accounts' ] ],
+            [ 'emeaccounting-volunteers',   __( 'Vrijwilligers', 'eme-accounting' ),          'volunteers',   [ __CLASS__, 'page_volunteers' ] ],
             [ 'emeaccounting-settings',     __( 'Instellingen', 'eme-accounting' ),           'settings',     [ __CLASS__, 'page_settings' ] ],
         ];
 
@@ -88,5 +89,6 @@ class Menu {
     public static function page_fiscal_years(): void { self::load_template( 'fiscalyears',  'fiscalyears' ); }
     public static function page_coa():          void { self::load_template( 'coa',          'coa' ); }
     public static function page_accounts():     void { self::load_template( 'accounts',     'accounts' ); }
+    public static function page_volunteers():   void { self::load_template( 'volunteers',   'volunteers' ); }
     public static function page_settings():     void { self::load_template( 'settings',     'settings' ); }
 }

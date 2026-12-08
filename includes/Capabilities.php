@@ -40,6 +40,7 @@ class Capabilities {
         'fiscalyears'  => 'Boekjaren',
         'coa'          => 'Rekeningstelsel',
         'accounts'     => 'Financiële Rekeningen',
+        'volunteers'   => 'Vrijwilligers',
         'settings'     => 'Instellingen',
     ];
 
@@ -71,6 +72,7 @@ class Capabilities {
                 'fiscalyears'  => 'view',
                 'coa'          => 'view',
                 'accounts'     => 'view',
+                'volunteers'   => 'view',
                 'settings'     => 'none',
             ],
         ],
@@ -91,6 +93,7 @@ class Capabilities {
                 'fiscalyears'  => 'manage',
                 'coa'          => 'view',
                 'accounts'     => 'manage',
+                'volunteers'   => 'manage',
                 'settings'     => 'none',
             ],
         ],
@@ -111,6 +114,7 @@ class Capabilities {
                 'fiscalyears'  => 'manage',
                 'coa'          => 'manage',
                 'accounts'     => 'manage',
+                'volunteers'   => 'manage',
                 'settings'     => 'manage',
             ],
         ],
