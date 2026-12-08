@@ -16,12 +16,12 @@ $accounts = EMEAccounting\Accounts::get_dropdown();
 <form id="eme-acc-stock-form">
 <input type="hidden" name="id" value="0">
 <div class="eme-acc-row">
-    <div class="eme-acc-field"><label><?php esc_html_e( 'Naam', 'eme-accounting' ); ?> *</label><input type="text" name="name" required></div>
-    <div class="eme-acc-field"><label><?php esc_html_e( 'SKU', 'eme-accounting' ); ?></label><input type="text" name="sku"></div>
-    <div class="eme-acc-field"><label><?php esc_html_e( 'Eenheid', 'eme-accounting' ); ?></label><input type="text" name="unit" value="stuk"></div>
-    <div class="eme-acc-field"><label><?php esc_html_e( 'Aankoopprijs', 'eme-accounting' ); ?></label><input type="number" name="purchase_price" step="0.01" value="0"></div>
-    <div class="eme-acc-field"><label><?php esc_html_e( 'Verkoopprijs', 'eme-accounting' ); ?></label><input type="number" name="sale_price" step="0.01" value="0"></div>
-    <div class="eme-acc-field"><label><?php esc_html_e( 'Min. stock', 'eme-accounting' ); ?></label><input type="number" name="min_qty" step="0.001" value="0"></div>
+    <div class="eme-acc-field"><label for="name"><?php esc_html_e( 'Naam', 'eme-accounting' ); ?> *</label><input type="text" id="name" name="name" required></div>
+    <div class="eme-acc-field"><label for="sku"><?php esc_html_e( 'SKU', 'eme-accounting' ); ?></label><input type="text" id="sku" name="sku"></div>
+    <div class="eme-acc-field"><label for="unit"><?php esc_html_e( 'Eenheid', 'eme-accounting' ); ?></label><input type="text" id="unit" name="unit" value="stuk"></div>
+    <div class="eme-acc-field"><label for="purchase_price"><?php esc_html_e( 'Aankoopprijs', 'eme-accounting' ); ?></label><input type="number" id="purchase_price" name="purchase_price" step="0.01" value="0"></div>
+    <div class="eme-acc-field"><label for="sale_price"><?php esc_html_e( 'Verkoopprijs', 'eme-accounting' ); ?></label><input type="number" id="sale_price" name="sale_price" step="0.01" value="0"></div>
+    <div class="eme-acc-field"><label for="min_qty"><?php esc_html_e( 'Min. stock', 'eme-accounting' ); ?></label><input type="number" id="min_qty" name="min_qty" step="0.001" value="0"></div>
 </div>
 <p><button type="submit" class="button button-primary submit-btn"><?php esc_html_e( 'Opslaan', 'eme-accounting' ); ?></button></p>
 </form>

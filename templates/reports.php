@@ -19,7 +19,7 @@ if (empty($fiscal_years)) {
 <div class="eme-acc-form-box">
 <div class="eme-acc-row" stye="align-items:flex-end">
     <div>
-        <label><?php esc_html_e( 'Rapporttype', 'eme-accounting' ); ?></label>
+        <label for="report_type"><?php esc_html_e( 'Rapporttype', 'eme-accounting' ); ?></label>
         <select id="report_type">
             <optgroup label="Officiële rapporten">
                 <option value="income_expenditure"><?php esc_html_e( 'Staat van Ontvangsten en Uitgaven', 'eme-accounting' ); ?></option>
@@ -35,7 +35,7 @@ if (empty($fiscal_years)) {
         </select>
     </div>
     <div id="report_year_div">
-        <label><?php esc_html_e( 'Boekjaar', 'eme-accounting' ); ?></label>
+        <label for="report_year"><?php esc_html_e( 'Boekjaar', 'eme-accounting' ); ?></label>
         <select id="report_year">
             <?php foreach ( $fiscal_years as $f ): ?>
             <option value="<?php echo (int) $f->year; ?>" <?php echo selected( $f->year, $year, false ); ?>>
@@ -47,7 +47,7 @@ if (empty($fiscal_years)) {
         </select>
     </div>
     <div id="report-date-wrap" style="display:none">
-        <label><?php esc_html_e( 'Status op datum', 'eme-accounting' ); ?></label>
+        <label for="report_date"><?php esc_html_e( 'Status op datum', 'eme-accounting' ); ?></label>
         <input type="date" id="report_date" value="<?php echo esc_attr( current_time( 'Y-m-d' ) ); ?>">
     </div>
     <div id="report-cashflow-options" style="display:none">

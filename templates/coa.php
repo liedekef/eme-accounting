@@ -14,21 +14,21 @@ $all_accounts = EMEAccounting\ChartOfAccounts::get_all();
 <form id="eme-acc-coa-form">
 <input type="hidden" name="id" value="0">
 <div class="eme-acc-row">
-    <div class="eme-acc-field"><label><?php esc_html_e( 'Code', 'eme-accounting' ); ?> *</label><input type="text" name="code" required maxlength="20" placeholder="01-000001" class="eme-acc-code-input"></div>
-    <div class="eme-acc-field"><label><?php esc_html_e( 'Richting', 'eme-accounting' ); ?></label>
-         <select name="direction">
+    <div class="eme-acc-field"><label for="code"><?php esc_html_e( 'Code', 'eme-accounting' ); ?> *</label><input type="text" id="code" name="code" required maxlength="20" placeholder="01-000001" class="eme-acc-code-input"></div>
+    <div class="eme-acc-field"><label for="direction"><?php esc_html_e( 'Richting', 'eme-accounting' ); ?></label>
+         <select id="direction" name="direction">
              <option value="out"><?php esc_html_e( 'Uitgave', 'eme-accounting' ); ?></option>
              <option value="in"><?php esc_html_e( 'Ontvangst', 'eme-accounting' ); ?></option>
          </select>
     </div>
-    <div class="eme-acc-field"><label><?php esc_html_e( 'Actief', 'eme-accounting' ); ?></label>
-        <select name="is_active"><option value="1"><?php esc_html_e( 'Ja', 'eme-accounting' ); ?></option><option value="0"><?php esc_html_e( 'Nee', 'eme-accounting' ); ?></option></select>
+    <div class="eme-acc-field"><label for="is_active"><?php esc_html_e( 'Actief', 'eme-accounting' ); ?></label>
+        <select id="is_active" name="is_active"><option value="1"><?php esc_html_e( 'Ja', 'eme-accounting' ); ?></option><option value="0"><?php esc_html_e( 'Nee', 'eme-accounting' ); ?></option></select>
     </div>
-    <div class="eme-acc-field" style="flex:3"><label><?php esc_html_e( 'Naam', 'eme-accounting' ); ?> *</label><input type="text" name="name" required maxlength="200"></div>
+    <div class="eme-acc-field" style="flex:3"><label for="name"><?php esc_html_e( 'Naam', 'eme-accounting' ); ?> *</label><input type="text" id="name" name="name" required maxlength="200"></div>
 </div>
 <div class="eme-acc-row">
-    <div class="eme-acc-field"><label><?php esc_html_e( 'Hoofdrekening', 'eme-accounting' ); ?></label>
-        <select name="parent_id" class="eme-acc-parent-select">
+    <div class="eme-acc-field"><label for="parent_id"><?php esc_html_e( 'Hoofdrekening', 'eme-accounting' ); ?></label>
+        <select id="parent_id" name="parent_id" class="eme-acc-parent-select">
             <option value="">— <?php esc_html_e( 'Geen (hoofdrekening)', 'eme-accounting' ); ?> —</option>
             <?php
             $main_in  = array_filter( $all_accounts, fn( $a ) => empty( $a->parent_id ) && $a->direction === 'in' && ! empty( $a->is_active ) );
@@ -52,7 +52,7 @@ $all_accounts = EMEAccounting\ChartOfAccounts::get_all();
     </div>
 </div>
 <div class="eme-acc-row">
-    <div class="eme-acc-field"><label><?php esc_html_e( 'Omschrijving', 'eme-accounting' ); ?></label><textarea name="description"></textarea></div>
+    <div class="eme-acc-field"><label for="description"><?php esc_html_e( 'Omschrijving', 'eme-accounting' ); ?></label><textarea id="description" name="description"></textarea></div>
 </div>
 <p>
     <button type="submit" class="button button-primary submit-btn"><?php esc_html_e( 'Opslaan', 'eme-accounting' ); ?></button>

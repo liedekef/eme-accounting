@@ -18,16 +18,16 @@ $accounts = EMEAccounting\Accounts::get_dropdown();
 <input type="hidden" name="id" value="0">
 <div class="eme-acc-row">
     <div class="eme-acc-field" style="flex:2">
-        <label><?php esc_html_e( 'Naam', 'eme-accounting' ); ?> *</label>
-        <input type="text" name="name" required maxlength="150">
+        <label for="name"><?php esc_html_e( 'Naam', 'eme-accounting' ); ?> *</label>
+        <input type="text" id="name" name="name" required maxlength="150">
     </div>
     <div class="eme-acc-field">
-        <label><?php esc_html_e( 'Aankoopdatum', 'eme-accounting' ); ?> *</label>
-        <input type="date" name="purchase_date" required value="<?php echo esc_attr( current_time( 'Y-m-d' ) ); ?>">
+        <label for="purchase_date"><?php esc_html_e( 'Aankoopdatum', 'eme-accounting' ); ?> *</label>
+        <input type="date" id="purchase_date" name="purchase_date" required value="<?php echo esc_attr( current_time( 'Y-m-d' ) ); ?>">
     </div>
     <div class="eme-acc-field">
-        <label><?php esc_html_e( 'Aankoopprijs (€)', 'eme-accounting' ); ?> *</label>
-        <input type="text" name="purchase_price" id="purchase_price" required
+        <label for="purchase_price"><?php esc_html_e( 'Aankoopprijs (€)', 'eme-accounting' ); ?> *</label>
+        <input type="text" id="purchase_price" name="purchase_price" required
                inputmode="decimal"
                oninput="this.value=this.value.replace(/[^0-9,.]/g,'');"
                placeholder="0,00">
@@ -35,7 +35,7 @@ $accounts = EMEAccounting\Accounts::get_dropdown();
 </div>
 <div class="eme-acc-row">
     <div class="eme-acc-field">
-        <label><?php esc_html_e( 'Type afschrijving', 'eme-accounting' ); ?></label>
+        <label for="asset_type"><?php esc_html_e( 'Type afschrijving', 'eme-accounting' ); ?></label>
         <select name="asset_type" id="asset_type">
             <option value="machines"><?php esc_html_e( 'Machines', 'eme-accounting' ); ?></option>
             <option value="onroerende_goederen"><?php esc_html_e( 'Onroerende goederen', 'eme-accounting' ); ?></option>
@@ -43,22 +43,22 @@ $accounts = EMEAccounting\Accounts::get_dropdown();
         </select>
     </div>
     <div class="eme-acc-field">
-        <label><?php esc_html_e( 'Restwaarde na volledige afschrijving (€)', 'eme-accounting' ); ?></label>
+        <label for="residual_value"><?php esc_html_e( 'Restwaarde na volledige afschrijving (€)', 'eme-accounting' ); ?></label>
         <input type="text" name="residual_value" id="residual_value"
                inputmode="decimal"
                oninput="this.value=this.value.replace(/[^0-9,.]/g,'');"
                placeholder="0,00" value="0,00">
     </div>
     <div class="eme-acc-field">
-        <label><?php esc_html_e( 'Huidge waarde (€)', 'eme-accounting' ); ?></label>
+        <label for="current_book_value"><?php esc_html_e( 'Huidge waarde (€)', 'eme-accounting' ); ?></label>
         <input type="text" disabled id="current_book_value" value="0,00">
     </div>
     <div class="eme-acc-field">
-        <label><?php esc_html_e( 'Gebruiksduur (jaar)', 'eme-accounting' ); ?></label>
+        <label for="useful_life_years"><?php esc_html_e( 'Gebruiksduur (jaar)', 'eme-accounting' ); ?></label>
         <input type="number" name="useful_life_years" id="useful_life_years" min="1" max="50" value="5">
     </div>
     <div class="eme-acc-field">
-        <label><?php esc_html_e( 'Methode', 'eme-accounting' ); ?></label>
+        <label for="method"><?php esc_html_e( 'Methode', 'eme-accounting' ); ?></label>
         <select name="method" id="method">
             <option value="linear"><?php esc_html_e( 'Lineair', 'eme-accounting' ); ?></option>
             <option value="declining"><?php esc_html_e( 'Degressief', 'eme-accounting' ); ?></option>
@@ -67,8 +67,8 @@ $accounts = EMEAccounting\Accounts::get_dropdown();
 </div>
 <div class="eme-acc-row">
     <div class="eme-acc-field">
-        <label><?php esc_html_e( 'Activumrekening', 'eme-accounting' ); ?></label>
-        <select name="account_id">
+        <label for="account_id"><?php esc_html_e( 'Activumrekening', 'eme-accounting' ); ?></label>
+        <select id="account_id" name="account_id">
             <option value=""><?php esc_html_e( '—', 'eme-accounting' ); ?></option>
             <?php foreach ( $accounts as $id => $name ): ?>
             <option value="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $name ); ?></option>
@@ -76,8 +76,8 @@ $accounts = EMEAccounting\Accounts::get_dropdown();
         </select>
     </div>
     <div class="eme-acc-field">
-        <label><?php esc_html_e( 'Afschrijvingsrekening', 'eme-accounting' ); ?></label>
-        <select name="depreciation_account_id">
+        <label for="depreciation_account_id"><?php esc_html_e( 'Afschrijvingsrekening', 'eme-accounting' ); ?></label>
+        <select id="depreciation_account_id" name="depreciation_account_id">
             <option value=""><?php esc_html_e( '—', 'eme-accounting' ); ?></option>
             <?php foreach ( $accounts as $id => $name ): ?>
             <option value="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $name ); ?></option>
@@ -85,8 +85,8 @@ $accounts = EMEAccounting\Accounts::get_dropdown();
         </select>
     </div>
     <div class="eme-acc-field">
-        <label><?php esc_html_e( 'Omschrijving', 'eme-accounting' ); ?></label>
-        <textarea name="description" style="min-height:38px"></textarea>
+        <label for="description"><?php esc_html_e( 'Omschrijving', 'eme-accounting' ); ?></label>
+        <textarea id="description" name="description" style="min-height:38px"></textarea>
     </div>
 </div>
 <p id="depreciation-preview" style="font-weight:600;color:#0073aa"></p>

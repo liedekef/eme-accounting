@@ -63,9 +63,10 @@ class Volunteers {
     }
 
     private static function settings(): array {
+        $vzw = \EMEVzw\Config::get();
         return wp_parse_args( get_option( 'eme_accounting_settings', [] ), [
-            'vol_group_id'        => 0,
-            'vol_task_categories' => [],
+            'vol_group_id'        => (int) ( $vzw->vol_group_id ?? 0 ),
+            'vol_task_categories' => array_map( 'intval', (array) ( $vzw->vol_task_categories ?? [] ) ),
             'vol_recon_account_ids' => [],
         ] );
     }

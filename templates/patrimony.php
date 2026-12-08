@@ -89,15 +89,15 @@ if (!$p->id)
 
 <div class="eme-acc-row">
     <div class="eme-acc-field">
-        <label><?php esc_html_e( 'Afschrijvingsmethode', 'eme-accounting' ); ?></label>
-        <select name="depr_method">
+        <label for="depr_method"><?php esc_html_e( 'Afschrijvingsmethode', 'eme-accounting' ); ?></label>
+        <select id="depr_method" name="depr_method">
             <option value="linear"     <?php echo selected( $p->depr_method ?? 'linear', 'linear', false ); ?>><?php esc_html_e( 'Lineair', 'eme-accounting' ); ?></option>
             <option value="degressive" <?php echo selected( $p->depr_method ?? 'linear', 'degressive', false ); ?>><?php esc_html_e( 'Degressief', 'eme-accounting' ); ?></option>
         </select>
     </div>
     <div class="eme-acc-field" style="flex:3">
-        <label><?php esc_html_e( 'Toestand van liquiditeiten', 'eme-accounting' ); ?></label>
-        <input type="text" name="cash_valuation_note"
+        <label for="cash_valuation_note"><?php esc_html_e( 'Toestand van liquiditeiten', 'eme-accounting' ); ?></label>
+        <input type="text" id="cash_valuation_note" name="cash_valuation_note"
                value="<?php echo $p && property_exists($p, 'cash_valuation_note') ? esc_attr( $p->cash_valuation_note ) : esc_attr__( 'Toestand van bankrekeningen en kas op 31 december van het betreffende jaar.', 'eme-accounting' ); ?>"
                style="width:100%">
         <span class="description"><?php esc_html_e( 'Standaard: eindejaarsstand bankrekeningen en kas.', 'eme-accounting' ); ?></span>
@@ -105,7 +105,7 @@ if (!$p->id)
 </div>
 <div class="eme-acc-row">
     <div class="eme-acc-field" style="flex:1">
-        <label><?php esc_html_e( 'Moment van afschrijven', 'eme-accounting' ); ?></label>
+        <span><?php esc_html_e( 'Moment van afschrijven', 'eme-accounting' ); ?></span>
         <p class="description" style="margin-top:4px">
             <?php esc_html_e( 'Het jaar van aankoop wordt de volledige aankoopwaarde genoteerd. Pas vanaf het jaar daarna worden de afschrijvingen toegepast.', 'eme-accounting' ); ?>
         </p>
@@ -158,8 +158,8 @@ if (!$p->id)
         ];
         foreach ( $assets as [ $name, $label ] ): ?>
         <div class="eme-acc-patrimony-row">
-            <label><?php echo esc_html( $label ); ?></label>
-            <input type="text" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $val( $name ) ); ?>"
+            <label for="<?php echo esc_attr( $name ); ?>"><?php echo esc_html( $label ); ?></label>
+            <input type="text" id="<?php echo esc_attr( $name ); ?>" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $val( $name ) ); ?>"
                    oninput="this.value=this.value.replace(/[^0-9,.]/g,'');"
                    class="eme-acc-amount" data-section="assets" style="width:120px;text-align:right">
         </div>
@@ -178,8 +178,8 @@ if (!$p->id)
         ];
         foreach ( $rights as [ $name, $label ] ): ?>
         <div class="eme-acc-patrimony-row">
-            <label><?php echo esc_html( $label ); ?></label>
-            <input type="text" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $val( $name ) ); ?>"
+            <label for="<?php echo esc_attr( $name ); ?>"><?php echo esc_html( $label ); ?></label>
+            <input type="text" id="<?php echo esc_attr( $name ); ?>" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $val( $name ) ); ?>"
                    oninput="this.value=this.value.replace(/[^0-9,.]/g,'');"
                    class="eme-acc-amount" data-section="rights" style="width:120px;text-align:right">
         </div>
@@ -203,8 +203,8 @@ if (!$p->id)
         ];
         foreach ( $liabs as [ $name, $label ] ): ?>
         <div class="eme-acc-patrimony-row">
-            <label><?php echo esc_html( $label ); ?></label>
-            <input type="text" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $val( $name ) ); ?>"
+            <label for="<?php echo esc_attr( $name ); ?>"><?php echo esc_html( $label ); ?></label>
+            <input type="text" id="<?php echo esc_attr( $name ); ?>" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $val( $name ) ); ?>"
                    oninput="this.value=this.value.replace(/[^0-9,.]/g,'');"
                    class="eme-acc-amount" data-section="liab" style="width:120px;text-align:right">
         </div>
@@ -223,8 +223,8 @@ if (!$p->id)
         ];
         foreach ( $obligs as [ $name, $label ] ): ?>
         <div class="eme-acc-patrimony-row">
-            <label><?php echo esc_html( $label ); ?></label>
-            <input type="text" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $val( $name ) ); ?>"
+            <label for="<?php echo esc_attr( $name ); ?>"><?php echo esc_html( $label ); ?></label>
+            <input type="text" id="<?php echo esc_attr( $name ); ?>" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $val( $name ) ); ?>"
                    oninput="this.value=this.value.replace(/[^0-9,.]/g,'');"
                    class="eme-acc-amount" data-section="oblig" style="width:120px;text-align:right">
         </div>

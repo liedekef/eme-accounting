@@ -64,14 +64,14 @@ $active_accounts = array_filter( $accounts, function( $id ) use ( $accounts ) {
             <?php endif; ?>
             <div class="eme-acc-row-3">
                 <div class="eme-acc-field">
-                    <label><?php esc_html_e( 'Datum', 'eme-accounting' ); ?> *</label>
+                    <label for="entry_date"><?php esc_html_e( 'Datum', 'eme-accounting' ); ?> *</label>
                     <input type="date" name="entry_date" id="entry_date" required
                            <?php echo $min_date ? 'min="' . esc_attr( $min_date ) . '"' : ''; ?>
                            value="<?php echo esc_attr( $edit_entry->entry_date ?? current_time( 'Y-m-d' )); ?>">
                 </div>
                 <div class="eme-acc-field">
-                    <label><?php esc_html_e( 'Boekingsdatum bank', 'eme-accounting' ); ?></label>
-                    <input type="date" name="booking_date"
+                    <label for="booking_date"><?php esc_html_e( 'Boekingsdatum bank', 'eme-accounting' ); ?></label>
+                    <input type="date" name="booking_date" id="booking_date"
                            value="<?php echo esc_attr( $edit_entry->booking_date ?? '' ); ?>">
                     <span class="description"><?php esc_html_e( 'Valutadatum (optioneel)', 'eme-accounting' ); ?></span>
                 </div>
@@ -83,12 +83,12 @@ $active_accounts = array_filter( $accounts, function( $id ) use ( $accounts ) {
 
             <div class="eme-acc-row-3">
                 <div class="eme-acc-field">
-                    <label><?php esc_html_e( 'Omschrijving', 'eme-accounting' ); ?> *</label>
-                    <input type="text" name="description" required maxlength="255"
+                    <label for="description"><?php esc_html_e( 'Omschrijving', 'eme-accounting' ); ?> *</label>
+                    <input type="text" name="description" id="description" required maxlength="255"
                            value="<?php echo esc_attr( $edit_entry->description ?? '' ); ?>">
                 </div>
                 <div class="eme-acc-field">
-                    <label><?php esc_html_e( 'Richting', 'eme-accounting' ); ?></label>
+                    <label for="direction"><?php esc_html_e( 'Richting', 'eme-accounting' ); ?></label>
                     <select name="direction" id="direction" <?php echo ($edit_entry) ? 'disabled' : ''; ?>>
                         <option value="in"  <?php echo selected( $edit_entry->direction ?? '', 'in',  false ); ?>><?php esc_html_e( 'Ontvangst (+)', 'eme-accounting' ); ?></option>
                         <option value="out" <?php echo selected( $edit_entry->direction ?? '', 'out', false ); ?>><?php esc_html_e( 'Uitgave (–)', 'eme-accounting' ); ?></option>
@@ -96,7 +96,7 @@ $active_accounts = array_filter( $accounts, function( $id ) use ( $accounts ) {
                     </select>
                 </div>
                 <div class="eme-acc-field">
-                    <label><?php esc_html_e( 'Rekeningstelsel', 'eme-accounting' ); ?></label>
+                    <label for="category_coa_id"><?php esc_html_e( 'Rekeningstelsel', 'eme-accounting' ); ?></label>
                     <select name="coa_id" id="category_coa_id" required class="eme_snapselect" data-live-search="true" data-open-on-focus-if-empty="true">
                         <option value=""><?php esc_html_e( '— Kies rcategorie —', 'eme-accounting' ); ?></option>
                         <optgroup label="<?php esc_html_e( 'Ontvangsten', 'eme-accounting' ); ?>">
@@ -123,20 +123,20 @@ $active_accounts = array_filter( $accounts, function( $id ) use ( $accounts ) {
 
             <div class="eme-acc-row-3">
                 <div class="eme-acc-field">
-                    <label><?php esc_html_e( 'Bedrag (€)', 'eme-accounting' ); ?> *</label>
-                    <input type="text" name="amount" required
+                    <label for="amount"><?php esc_html_e( 'Bedrag (€)', 'eme-accounting' ); ?> *</label>
+                    <input type="text" name="amount" id="amount" required
                            inputmode="decimal" size="5"
                            oninput="this.value=this.value.replace(/[^0-9,.]/g,'');"
                            value="<?php echo esc_attr( $edit_entry && $edit_entry->amount > 0 ? number_format( (float) $edit_entry->amount, 2, ',', '.' ) : '' ); ?>"
                            placeholder="0,00">
                 </div>
                 <div class="eme-acc-field">
-                    <label><?php esc_html_e( 'Rekening', 'eme-accounting' ); ?> *</label>
+                    <label for="account_id"><?php esc_html_e( 'Rekening', 'eme-accounting' ); ?> *</label>
                     <?php if ( $form_disabled && $inactive_account ): ?>
                     <input type="hidden" name="account_id" value="<?php echo $edit_entry ? (int) $edit_entry->account_id : 0; ?>">
                     <span style="color:#d63638"><?php echo esc_html__( 'Inactief: ', 'eme-accounting' ) . esc_html( $inactive_account->name ) . ( $inactive_account->iban ? ' (' . esc_html( $inactive_account->iban ) . ')' : '' ); ?></span>
                     <?php else: ?>
-                    <select name="account_id" required>
+                    <select name="account_id" id="account_id" required>
                         <option value=""><?php esc_html_e( '— Kies rekening —', 'eme-accounting' ); ?></option>
                         <?php foreach ( $active_accounts as $id => $name ): ?>
                         <option value="<?php echo (int) $id; ?>" <?php echo selected( $edit_entry->account_id ?? 0, $id, false ); ?>>
@@ -147,7 +147,7 @@ $active_accounts = array_filter( $accounts, function( $id ) use ( $accounts ) {
                     <?php endif; ?>
                 </div>
                 <div class="eme-acc-field">
-                    <label><?php esc_html_e( 'Tegenrekening', 'eme-accounting' ); ?></label>
+                    <label for="contra_account_id"><?php esc_html_e( 'Tegenrekening', 'eme-accounting' ); ?></label>
                     <?php if ( $form_disabled && $inactive_contra_account ): ?>
                     <input type="hidden" name="contra_account_id" value="<?php echo (int) $edit_entry->contra_account_id; ?>">
                     <span style="color:#d63638"><?php echo esc_html__( 'Inactief: ', 'eme-accounting' ) . esc_html( $inactive_contra_account->name ) . ( $inactive_contra_account->iban ? ' (' . esc_html( $inactive_contra_account->iban ) . ')' : '' ); ?></span>
@@ -170,7 +170,7 @@ $active_accounts = array_filter( $accounts, function( $id ) use ( $accounts ) {
             <?php if ( $vat_liable ): ?>
             <div class="eme-acc-row-3" id="vat-row">
                 <div class="eme-acc-field">
-                    <label><?php esc_html_e( 'BTW-tarief', 'eme-accounting' ); ?></label>
+                    <label for="vat_code"><?php esc_html_e( 'BTW-tarief', 'eme-accounting' ); ?></label>
                     <?php
                         $current = (string) ( $edit_entry->vat_code ?? '' );
                         $rates   = \EMEAccounting\Vat::rates();
@@ -191,7 +191,7 @@ $active_accounts = array_filter( $accounts, function( $id ) use ( $accounts ) {
                     </select>
                 </div>
                 <div class="eme-acc-field">
-                    <label><?php esc_html_e( 'BTW-bedrag (€)', 'eme-accounting' ); ?></label>
+                    <label for="vat_amount"><?php esc_html_e( 'BTW-bedrag (€)', 'eme-accounting' ); ?></label>
                     <input type="text" name="vat_amount" id="vat_amount" size="5"
                            inputmode="decimal"
                            oninput="this.value=this.value.replace(/[^0-9,.]/g,'');"
@@ -200,7 +200,7 @@ $active_accounts = array_filter( $accounts, function( $id ) use ( $accounts ) {
                     <span class="description"><?php esc_html_e( 'Auto-berekend op basis van bedrag incl. BTW, maar overschrijfbaar.', 'eme-accounting' ); ?></span>
                 </div>
                 <div class="eme-acc-field">
-                    <label><?php esc_html_e( 'BTW-nummer tegenpartij', 'eme-accounting' ); ?></label>
+                    <label for="counterparty_vat_number"><?php esc_html_e( 'BTW-nummer tegenpartij', 'eme-accounting' ); ?></label>
                     <input type="text" name="counterparty_vat_number" id="counterparty_vat_number" size="40"
                            value="<?php echo esc_attr( $edit_entry->counterparty_vat_number ?? '' ); ?>">
                     <span class="description"><?php esc_html_e( 'BTW nummer tegenpartij indien BTW toepasbaar is.', 'eme-accounting' ); ?></span>
@@ -229,8 +229,8 @@ $active_accounts = array_filter( $accounts, function( $id ) use ( $accounts ) {
                     <span><input id="eventsearch_all" name='eventsearch_all' value='1' type='checkbox'> <?php esc_html_e( 'Vink dit aan om alle evenementen te doorzoeken en niet enkel de scope ingesteld in de settings.', 'eme-accounting' ); ?></span>
                 </div>
                 <div class="eme-acc-field">
-                    <label><?php esc_html_e( 'Bankafschrift referentie', 'eme-accounting' ); ?></label>
-                    <input type="text" name="bank_statement_ref" maxlength="100"
+                    <label for="bank_statement_ref"><?php esc_html_e( 'Bankafschrift referentie', 'eme-accounting' ); ?></label>
+                    <input type="text" name="bank_statement_ref" id="bank_statement_ref" maxlength="100"
                            placeholder="bv. BE68 5390 0754 7034 / 2024-001 of +++123/4567/89012+++"
                            value="<?php echo esc_attr( $edit_entry->bank_statement_ref ?? '' ); ?>">
                     <span class="description">
@@ -238,14 +238,14 @@ $active_accounts = array_filter( $accounts, function( $id ) use ( $accounts ) {
                     </span>
                 </div>
                 <div class="eme-acc-field">
-                    <label><?php esc_html_e( 'Naam tegenpartij', 'eme-accounting' ); ?></label>
-                    <input type="text" name="counterparty_name" maxlength="150"
+                    <label for="counterparty_name"><?php esc_html_e( 'Naam tegenpartij', 'eme-accounting' ); ?></label>
+                    <input type="text" name="counterparty_name" id="counterparty_name" maxlength="150"
                            placeholder="<?php esc_attr_e( 'Naam van de tegenpartij', 'eme-accounting' ); ?>"
                            value="<?php echo esc_attr( $edit_entry->counterparty_name ?? '' ); ?>">
                 </div>
                 <div class="eme-acc-field">
-                    <label><?php esc_html_e( 'Betaalmethode', 'eme-accounting' ); ?></label>
-                    <select name="payment_method">
+                    <label for="payment_method"><?php esc_html_e( 'Betaalmethode', 'eme-accounting' ); ?></label>
+                    <select name="payment_method" id="payment_method">
                         <option value=""><?php esc_html_e( '—', 'eme-accounting' ); ?></option>
                         <option value="bank"      <?php echo selected( $edit_entry->payment_method ?? '', 'bank',      false ); ?>><?php esc_html_e( 'Bankoverschrijving', 'eme-accounting' ); ?></option>
                         <option value="cash"      <?php echo selected( $edit_entry->payment_method ?? '', 'cash',      false ); ?>><?php esc_html_e( 'Cash', 'eme-accounting' ); ?></option>
@@ -258,12 +258,12 @@ $active_accounts = array_filter( $accounts, function( $id ) use ( $accounts ) {
 
             <div class="eme-acc-row">
                 <div class="eme-acc-field">
-                    <label><?php esc_html_e( 'Bijlage URL', 'eme-accounting' ); ?></label>
-                    <input type="url" name="attachment_url"
+                    <label for="attachment_url"><?php esc_html_e( 'Bijlage URL', 'eme-accounting' ); ?></label>
+                    <input type="url" name="attachment_url" id="attachment_url"
                            value="<?php echo esc_attr( $edit_entry->attachment_url ?? '' ); ?>">
                 </div>
                 <div class="eme-acc-field">
-                    <label><?php esc_html_e( 'Bijlagen', 'eme-accounting' ); ?></label>
+                    <label for="journal-files"><?php esc_html_e( 'Bijlagen', 'eme-accounting' ); ?></label>
                     <?php if ( $edit_entry ):
                         $existing_files = EMEAccounting\Journal::get_attachments()->get_delete_links_html( (int) $edit_entry->id, 'journal' );
                         if ( $existing_files ):
@@ -282,13 +282,13 @@ $active_accounts = array_filter( $accounts, function( $id ) use ( $accounts ) {
 
             <div class="eme-acc-row">
                 <div class="eme-acc-field" style="flex:2">
-                    <label><?php esc_html_e( 'Notities', 'eme-accounting' ); ?></label>
-                    <textarea name="notes"><?php echo esc_textarea( $edit_entry->notes ?? '' ); ?></textarea>
+                    <label for="notes"><?php esc_html_e( 'Notities', 'eme-accounting' ); ?></label>
+                    <textarea name="notes" id="notes"><?php echo esc_textarea( $edit_entry->notes ?? '' ); ?></textarea>
                 </div>
                 <?php if ($edit_entry) : ?>
                 <div class="eme-acc-field">
-                    <label><?php esc_html_e( 'Vereffend?', 'eme-accounting' ); ?></label>
-                    <select name="is_reconciled">
+                    <label for="is_reconciled"><?php esc_html_e( 'Vereffend?', 'eme-accounting' ); ?></label>
+                    <select name="is_reconciled" id="is_reconciled">
                         <option value="0" <?php echo selected( (int) ( $edit_entry->is_reconciled ?? 1 ), 0, false ); ?>><?php esc_html_e( 'Nee', 'eme-accounting' ); ?></option>
                         <option value="1" <?php echo selected( (int) ( $edit_entry->is_reconciled ?? 1 ), 1, false ); ?>><?php esc_html_e( 'Ja', 'eme-accounting' ); ?></option>
                     </select>

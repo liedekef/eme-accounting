@@ -6,10 +6,7 @@ use EMEAccounting\Volunteers;
 use EMEAccounting\Capabilities;
 
 $cfg       = \EMEVzw\Config::get();
-$settings  = wp_parse_args( get_option( 'eme_accounting_settings', [] ), [
-    'vol_group_id'        => 0,
-    'vol_task_categories' => [],
-] );
+$settings  = wp_parse_args( get_option( 'eme_accounting_settings', [] ), [] );
 $year      = isset( $_GET['year'] ) ? (int) $_GET['year'] : (int) current_time( 'Y' ); //phpcs:ignore WordPress.Security.NonceVerification
 $lim       = Volunteers::limits();
 $km_rates  = Volunteers::km_rates();
@@ -111,53 +108,53 @@ $can_manage = Capabilities::can_manage( 'volunteers' );
 <form id="emeacc-vol-form" enctype="multipart/form-data">
 <div class="eme-acc-row">
     <div class="eme-acc-field" style="flex:2">
-        <label><?php esc_html_e( 'Vrijwilligers (EME-personen)', 'eme-accounting' ); ?> *</label>
-        <select name="persons[]" multiple class="emeacc_snapselect_searchemeperson"></select>
+        <label for="emeacc-vol-persons"><?php esc_html_e( 'Vrijwilligers (EME-personen)', 'eme-accounting' ); ?> *</label>
+        <select name="persons[]" id="emeacc-vol-persons" multiple class="emeacc_snapselect_searchemeperson"></select>
     </div>
 </div>
 <div class="eme-acc-row">
     <div class="eme-acc-field" style="flex:2">
-        <label><?php esc_html_e( 'Omschrijving (activiteit, taak, event, ...)', 'eme-accounting' ); ?></label>
-        <input type="text" name="label" maxlength="150">
+        <label for="emeacc-vol-label"><?php esc_html_e( 'Omschrijving (activiteit, taak, event, ...)', 'eme-accounting' ); ?></label>
+        <input type="text" id="emeacc-vol-label" name="label" maxlength="150">
     </div>
 </div>
 <div class="eme-acc-row">
     <div class="eme-acc-field">
-        <label><?php esc_html_e( 'Soort', 'eme-accounting' ); ?></label>
+        <label for="emeacc-vol-comp-type"><?php esc_html_e( 'Soort', 'eme-accounting' ); ?></label>
         <select name="comp_type" id="emeacc-vol-comp-type">
             <?php foreach ( $types as $k => $label ): ?><option value="<?php echo esc_attr( $k ); ?>"><?php echo esc_html( $label ); ?></option><?php endforeach; ?>
         </select>
     </div>
     <div class="eme-acc-field emeacc-vol-km-only" style="display:none">
-        <label><?php esc_html_e( 'Vervoermiddel', 'eme-accounting' ); ?></label>
-        <select name="travel_mode">
+        <label for="emeacc-vol-travel-mode"><?php esc_html_e( 'Vervoermiddel', 'eme-accounting' ); ?></label>
+        <select id="emeacc-vol-travel-mode" name="travel_mode">
             <?php foreach ( $modes as $k => $label ): ?><option value="<?php echo esc_attr( $k ); ?>" data-max="<?php echo esc_attr( $km_rates[ $k ] ?? 0 ); ?>"><?php echo esc_html( $label ); ?></option><?php endforeach; ?>
         </select>
     </div>
     <div class="eme-acc-field emeacc-vol-km-only" style="display:none">
-        <label><?php esc_html_e( 'Aantal km', 'eme-accounting' ); ?></label>
-        <input type="number" step="0.01" min="0" name="km" value="">
+        <label for="emeacc-vol-km"><?php esc_html_e( 'Aantal km', 'eme-accounting' ); ?></label>
+        <input type="number" id="emeacc-vol-km" step="0.01" min="0" name="km" value="">
     </div>
     <div class="eme-acc-field emeacc-vol-km-only" style="display:none">
-        <label><?php esc_html_e( 'Tarief (€/km, max = instelling)', 'eme-accounting' ); ?></label>
-        <input type="number" step="0.0001" min="0" name="km_rate" value="">
+        <label for="emeacc-vol-km-rate"><?php esc_html_e( 'Tarief (€/km, max = instelling)', 'eme-accounting' ); ?></label>
+        <input type="number" id="emeacc-vol-km-rate" step="0.0001" min="0" name="km_rate" value="">
         <span class="description"><?php esc_html_e( 'Bedrag = km × tarief. Max = ingesteld tarief (auto/fiets).', 'eme-accounting' ); ?></span>
     </div>
 </div>
 <div class="eme-acc-row">
-    <div class="eme-acc-field"><label><?php esc_html_e( 'Begindatum', 'eme-accounting' ); ?> *</label><input type="date" name="start_date" required value="<?php echo esc_attr( current_time( 'Y-m-d' ) ); ?>"></div>
-    <div class="eme-acc-field"><label><?php esc_html_e( 'Einddatum', 'eme-accounting' ); ?></label><input type="date" name="end_date"></div>
-    <div class="eme-acc-field emeacc-vol-amount-wrap"><label><?php esc_html_e( 'Bedrag (€)', 'eme-accounting' ); ?></label><input type="number" step="0.01" min="0" name="amount" value="0.00"></div>
+    <div class="eme-acc-field"><label for="emeacc-vol-start-date"><?php esc_html_e( 'Begindatum', 'eme-accounting' ); ?> *</label><input type="date" id="emeacc-vol-start-date" name="start_date" required value="<?php echo esc_attr( current_time( 'Y-m-d' ) ); ?>"></div>
+    <div class="eme-acc-field"><label for="emeacc-vol-end-date"><?php esc_html_e( 'Einddatum', 'eme-accounting' ); ?></label><input type="date" id="emeacc-vol-end-date" name="end_date"></div>
+    <div class="eme-acc-field emeacc-vol-amount-wrap"><label for="emeacc-vol-amount"><?php esc_html_e( 'Bedrag (€)', 'eme-accounting' ); ?></label><input type="number" id="emeacc-vol-amount" step="0.01" min="0" name="amount" value="0.00"></div>
     <div class="eme-acc-field">
-        <label><?php esc_html_e( 'Bij meerdere personen', 'eme-accounting' ); ?></label>
+        <span><?php esc_html_e( 'Bij meerdere personen', 'eme-accounting' ); ?></span>
         <label style="display:block"><input type="radio" name="mode" value="split" checked> <?php esc_html_e( 'Bedrag gelijk verdelen', 'eme-accounting' ); ?></label>
         <label style="display:block"><input type="radio" name="mode" value="each"> <?php esc_html_e( 'Bedrag voor elke persoon', 'eme-accounting' ); ?></label>
     </div>
 </div>
 <div class="eme-acc-row emeacc-vol-proof-only" style="display:none">
     <div class="eme-acc-field" style="flex:2">
-        <label><?php esc_html_e( 'Bewijsstukken', 'eme-accounting' ); ?></label>
-        <input type="file" name="files[]" multiple accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.doc,.docx,.xls,.xlsx,.csv,.txt">
+        <label for="emeacc-vol-files"><?php esc_html_e( 'Bewijsstukken', 'eme-accounting' ); ?></label>
+        <input type="file" id="emeacc-vol-files" name="files[]" multiple accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.doc,.docx,.xls,.xlsx,.csv,.txt">
         <span class="description"><?php esc_html_e( 'Voor openbaar vervoer en werkelijke kosten: bewaar het bewijs (ticket/factuur).', 'eme-accounting' ); ?></span>
     </div>
 </div>
@@ -166,7 +163,7 @@ $can_manage = Capabilities::can_manage( 'volunteers' );
 </form>
 </div>
 
-<?php if ( ! empty( $settings['vol_task_categories'] ) ): ?>
+<?php if ( ! empty( $cfg->vol_task_categories ) ): ?>
 <div class="eme-acc-form-box">
 <h2><?php esc_html_e( 'Taakinschrijvingen importeren', 'eme-accounting' ); ?></h2>
 <p class="description"><?php esc_html_e( 'Haalt ingeschreven personen van afgelopen taken (events in de gekozen categorieën) op als voorstel. Reeds geïmporteerde of genegeerde inschrijvingen worden niet opnieuw voorgesteld.', 'eme-accounting' ); ?></p>

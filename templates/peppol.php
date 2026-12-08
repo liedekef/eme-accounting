@@ -168,16 +168,16 @@ foreach ( EMEAccounting\Accounts::get_all() as $acc ) {
 
         <div class="eme-acc-row-3">
             <div class="eme-acc-field">
-                <label><?php esc_html_e( 'Datum', 'eme-accounting' ); ?> *</label>
+                <label for="peppol-booking-date"><?php esc_html_e( 'Datum', 'eme-accounting' ); ?> *</label>
                 <input type="date" name="entry_date" id="peppol-booking-date" required>
             </div>
             <div class="eme-acc-field">
-                <label><?php esc_html_e( 'Bedrag (€)', 'eme-accounting' ); ?> *</label>
+                <label for="peppol-booking-amount"><?php esc_html_e( 'Bedrag (€)', 'eme-accounting' ); ?> *</label>
                 <input type="text" name="amount" id="peppol-booking-amount" inputmode="decimal"
                        oninput="this.value=this.value.replace(/[^0-9,.]/g,'');" required>
             </div>
             <div class="eme-acc-field">
-                <label><?php esc_html_e( 'Rekening', 'eme-accounting' ); ?> *</label>
+                <label for="peppol-booking-account"><?php esc_html_e( 'Rekening', 'eme-accounting' ); ?> *</label>
                 <select name="account_id" id="peppol-booking-account" required>
                     <option value=""><?php esc_html_e( '— Kies rekening —', 'eme-accounting' ); ?></option>
                     <?php foreach ( $booking_accounts as $acc_id => $acc_label ): ?>
@@ -189,13 +189,13 @@ foreach ( EMEAccounting\Accounts::get_all() as $acc ) {
 
         <div class="eme-acc-row">
             <div class="eme-acc-field">
-                <label><?php esc_html_e( 'Rekeningstelsel', 'eme-accounting' ); ?> *</label>
+                <label for="peppol-booking-coa"><?php esc_html_e( 'Rekeningstelsel', 'eme-accounting' ); ?> *</label>
                 <select name="coa_id" id="peppol-booking-coa" required class="eme_snapselect" data-live-search="true">
                     <option value=""><?php esc_html_e( '— Kies rubriek —', 'eme-accounting' ); ?></option>
                 </select>
             </div>
             <div class="eme-acc-field">
-                <label><?php esc_html_e( 'Vereffend?', 'eme-accounting' ); ?></label>
+                <label for="is_reconciled"><?php esc_html_e( 'Vereffend?', 'eme-accounting' ); ?></label>
                 <select name="is_reconciled">
                     <option value="0"><?php esc_html_e( 'Nee', 'eme-accounting' ); ?></option>
                     <option value="1" selected><?php esc_html_e( 'Ja', 'eme-accounting' ); ?></option>
@@ -205,11 +205,11 @@ foreach ( EMEAccounting\Accounts::get_all() as $acc ) {
 
         <div class="eme-acc-row">
             <div class="eme-acc-field">
-                <label><?php esc_html_e( 'Omschrijving', 'eme-accounting' ); ?> *</label>
+                <label for="peppol-booking-description"><?php esc_html_e( 'Omschrijving', 'eme-accounting' ); ?> *</label>
                 <input type="text" name="description" id="peppol-booking-description" maxlength="255" required>
             </div>
             <div class="eme-acc-field">
-                <label><?php esc_html_e( 'Betalingsreferentie', 'eme-accounting' ); ?></label>
+                <label for="peppol-booking-reference"><?php esc_html_e( 'Betalingsreferentie', 'eme-accounting' ); ?></label>
                 <input type="text" name="bank_statement_ref" id="peppol-booking-reference" maxlength="100">
             </div>
         </div>
