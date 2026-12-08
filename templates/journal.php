@@ -211,7 +211,7 @@ $active_accounts = array_filter( $accounts, function( $id ) use ( $accounts ) {
             <!-- Bank statement info -->
             <div class="eme-acc-row-4">
                 <div class="eme-acc-field">
-                    <label><?php esc_html_e( 'Event', 'eme-accounting' ); ?></label>
+                    <label for="eme_event_id"><?php esc_html_e( 'Evenement', 'eme-accounting' ); ?></label>
                     <?php
                     $event_id  = 0;
                     $myevents  = [];

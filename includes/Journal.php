@@ -705,8 +705,8 @@ class Journal {
         $year        = isset( $_REQUEST['entry_date'] ) ? intval( date( 'Y', strtotime( eme_sanitize_request( $_REQUEST['entry_date'] ) ) ) ) : (int) gmdate( 'Y' ); //phpcs:ignore WordPress.DateTime.RestrictedFunctions.date_date, WordPress.Security.ValidatedSanitizedInput
         $search_all  = isset( $_REQUEST['search_all'] ) ? intval( $_REQUEST['search_all'] ) : 0;
         $scope       = $settings['eme_scope'];
-        $eme_cat_ids = implode(',',$settings['eme_cat_ids']);
-        $eme_exclude_cat_ids = implode('+',$settings['eme_exclude_cat_ids']);
+        $eme_cat_ids = implode(',',$settings['eme_cat_ids'] ?? []);
+        $eme_exclude_cat_ids = implode('+',$settings['eme_exclude_cat_ids'] ?? []);
         if ($search_all) {
             $scope="all";
         //} else {
