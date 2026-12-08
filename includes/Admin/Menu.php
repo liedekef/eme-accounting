@@ -39,11 +39,11 @@ class Menu {
             [ 'emeaccounting-depreciation', __( 'Afschrijvingen', 'eme-accounting' ),         'depreciation', [ __CLASS__, 'page_depreciation' ] ],
             [ 'emeaccounting-budget',       __( 'Begroting', 'eme-accounting' ),              'budget',       [ __CLASS__, 'page_budget' ] ],
             [ 'emeaccounting-patrimony',    __( 'Staat van het Vermogen', 'eme-accounting' ), 'patrimony',    [ __CLASS__, 'page_patrimony' ] ],
+            [ 'emeaccounting-volunteers',   __( 'Vrijwilligers', 'eme-accounting' ),          'volunteers',   [ __CLASS__, 'page_volunteers' ] ],
             [ 'emeaccounting-reports',      __( 'Rapporten', 'eme-accounting' ),              'reports',      [ __CLASS__, 'page_reports' ] ],
             [ 'emeaccounting-fiscal-years', __( 'Boekjaren', 'eme-accounting' ),              'fiscalyears',  [ __CLASS__, 'page_fiscal_years' ] ],
             [ 'emeaccounting-coa',          __( 'Rekeningstelsel', 'eme-accounting' ),        'coa',          [ __CLASS__, 'page_coa' ] ],
             [ 'emeaccounting-accounts',     __( 'Financiële Rekeningen', 'eme-accounting' ),  'accounts',     [ __CLASS__, 'page_accounts' ] ],
-            [ 'emeaccounting-volunteers',   __( 'Vrijwilligers', 'eme-accounting' ),          'volunteers',   [ __CLASS__, 'page_volunteers' ] ],
             [ 'emeaccounting-settings',     __( 'Instellingen', 'eme-accounting' ),           'settings',     [ __CLASS__, 'page_settings' ] ],
         ];
 
