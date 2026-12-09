@@ -95,27 +95,26 @@ if (!$p->id)
             <option value="degressive" <?php echo selected( $p->depr_method ?? 'linear', 'degressive', false ); ?>><?php esc_html_e( 'Degressief', 'eme-accounting' ); ?></option>
         </select>
     </div>
-    <div class="eme-acc-field" style="flex:3">
-        <label for="cash_valuation_note"><?php esc_html_e( 'Toestand van liquiditeiten', 'eme-accounting' ); ?></label>
-        <input type="text" id="cash_valuation_note" name="cash_valuation_note"
-               value="<?php echo $p && property_exists($p, 'cash_valuation_note') ? esc_attr( $p->cash_valuation_note ) : esc_attr__( 'Toestand van bankrekeningen en kas op 31 december van het betreffende jaar.', 'eme-accounting' ); ?>"
-               style="width:100%">
-        <span class="description"><?php esc_html_e( 'Standaard: eindejaarsstand bankrekeningen en kas.', 'eme-accounting' ); ?></span>
-    </div>
-</div>
-<div class="eme-acc-row">
-    <div class="eme-acc-field" style="flex:1">
-        <span><?php esc_html_e( 'Moment van afschrijven', 'eme-accounting' ); ?></span>
-        <p class="description" style="margin-top:4px">
+    <div class="eme-acc-field">
+        <label for="depr_moment"><?php esc_html_e( 'Moment van afschrijven', 'eme-accounting' ); ?></label>
+        <p class="description" id="depr_moment" style="margin-top:4px">
             <?php esc_html_e( 'Het jaar van aankoop wordt de volledige aankoopwaarde genoteerd. Pas vanaf het jaar daarna worden de afschrijvingen toegepast.', 'eme-accounting' ); ?>
         </p>
     </div>
 </div>
+<div class="eme-acc-row">
+    <div class="eme-acc-field">
+        <label for="patrimony_note"><?php esc_html_e( 'Toelichting bij de waarderingsregels', 'eme-accounting' ); ?></label>
+        <textarea id="patrimony_note" name="patrimony_note" rows="3"
+                  style="width:100%"><?php echo $p && property_exists($p, 'patrimony_note') ? esc_textarea( $p->patrimony_note ) : ''; ?></textarea>
+        <span class="description"><?php esc_html_e( 'Vrije toelichting over de waarderingsregels (bv. capitalisatiedrempel, voorraadwaardering, resultaatbestemming). Wordt afgedrukt in de PDF onder art. 6.', 'eme-accounting' ); ?></span>
+    </div>
+</div>
 </div>
 
-<!-- ══════════════════════════════════════════════════════════════════
+<!-- ═══════════════════════════════════════════════════════════════════
      SECTIE 2 – AANPASSING WAARDERINGSREGELS (art. 7)
-     ══════════════════════════════════════════════════════════════════ -->
+     ════════════════════════════════════════════════════════════════════ -->
 <div class="eme-acc-form-box">
 <h2><?php esc_html_e( '2. Aanpassing van de waarderingsregels (art. 7)', 'eme-accounting' ); ?></h2>
 <p class="description"><?php esc_html_e( 'Enkel invullen indien de waarderingsregels t.o.v. vorig jaar gewijzigd werden. Laat leeg voor "Nihil".', 'eme-accounting' ); ?></p>

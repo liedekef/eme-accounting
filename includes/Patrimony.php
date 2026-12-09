@@ -56,7 +56,7 @@ class Patrimony {
             $asset_cash += $balance;
         }
 
-        return (object) [
+        $defaults = [
             'id'                        => 0,
             'fiscal_year'               => $fiscal_year,
             'status'                    => 'draft',
@@ -71,7 +71,7 @@ class Patrimony {
             'depr_other_new_years'      => 5,
             'depr_other_used_years'     => 2,
             'depr_method'               => 'linear',
-            'cash_valuation_note'       => '',
+            'patrimony_note'            => '',
             'valuation_changes'         => '',
             'additional_info'           => '',
             'non_numeric_obligations'   => '',
@@ -104,6 +104,36 @@ class Patrimony {
             'oblig_guarantees'          => 0,
             'oblig_other'               => 0,
         ];
+
+        // Kopieer waarderingsregels uit het meest recente opgeslagen
+        // staat-van-vermogen van een eerder boekjaar, indien aanwezig.
+        $all = self::get_all();
+        $previous = null;
+        foreach ( $all as $rec ) {
+            if ( (int) $rec->fiscal_year < $fiscal_year ) {
+                $previous = $rec;
+            }
+        }
+        if ( $previous ) {
+            foreach ( [
+                'depr_machines_new_years',
+                'depr_machines_used_years',
+                'depr_computers_new_years',
+                'depr_computers_used_years',
+                'depr_furniture_new_years',
+                'depr_furniture_used_years',
+                'depr_other_new_years',
+                'depr_other_used_years',
+                'depr_method',
+                'patrimony_note',
+            ] as $field ) {
+                if ( property_exists( $previous, $field ) ) {
+                    $defaults[ $field ] = $previous->$field;
+                }
+            }
+        }
+
+        return (object) $defaults;
     }
 
     public static function get_all(): array {
@@ -137,8 +167,8 @@ class Patrimony {
             'depr_other_new_years'        => (int) ( $data['depr_other_new_years']        ?? 5 ),
             'depr_other_used_years'       => (int) ( $data['depr_other_used_years']       ?? 2 ),
             'depr_method'                 => in_array( $data['depr_method'] ?? 'linear', [ 'linear', 'degressive' ], true )
-                                             ? $data['depr_method'] : 'linear',
-            'cash_valuation_note'         => eme_sanitize_request( $data['cash_valuation_note'] ?? '' ),
+                                              ? $data['depr_method'] : 'linear',
+            'patrimony_note'              => eme_sanitize_request( $data['patrimony_note'] ?? '' ),
 
             // ── Sectie 2: Aanpassing waarderingsregels (art. 7) ─────
             'valuation_changes'           => eme_sanitize_request( $data['valuation_changes'] ?? '' ),

@@ -22,7 +22,7 @@ defined( 'ABSPATH' ) || exit;
 class Installer {
 
     const DB_VERSION_OPTION = 'eme_accounting_db_version';
-    const DB_VERSION        = '30';
+    const DB_VERSION        = '32';
     const CRON_HOOK         = 'eme_accounting_weekly_rebuild_totals';
 
     /**
@@ -209,6 +209,20 @@ class Installer {
         if ( $current_version && $current_version < 30 ) {
             // Volunteers register moved from eme-vzw-helper to eme-accounting.
             \EMEAccounting\Capabilities::ensure_page_caps_from_profile( 'volunteers' );
+        }
+        if ( $current_version && $current_version < 31 ) {
+            // cash_valuation_note is replaced by the per-year patrimony_note setting.
+            $table = $wpdb->prefix . 'emeacc_patrimony';
+            if ( $wpdb->get_var( $wpdb->prepare( "SHOW COLUMNS FROM `{$table}` LIKE %s", 'cash_valuation_note' ) ) ) { //phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+                $wpdb->query( "ALTER TABLE `{$table}` DROP COLUMN cash_valuation_note" ); //phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            }
+        }
+        if ( $current_version && $current_version < 32 ) {
+            // patrimony_note (waarderingsregels-toelichting) is now a per-book-year column.
+            $table = $wpdb->prefix . 'emeacc_patrimony';
+            if ( ! $wpdb->get_var( $wpdb->prepare( "SHOW COLUMNS FROM `{$table}` LIKE %s", 'patrimony_note' ) ) ) { //phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+                $wpdb->query( "ALTER TABLE `{$table}` ADD COLUMN patrimony_note TEXT" ); //phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            }
         }
     }
 
@@ -564,7 +578,7 @@ class Installer {
             depr_other_new_years        TINYINT         NOT NULL DEFAULT 5,
             depr_other_used_years       TINYINT         NOT NULL DEFAULT 2,
             depr_method                 VARCHAR(12)     NOT NULL DEFAULT 'linear',
-            cash_valuation_note         TEXT,
+            patrimony_note              TEXT,
 
             -- Sectie 2: Aanpassing waarderingsregels (art. 7)
             valuation_changes           TEXT,

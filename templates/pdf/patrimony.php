@@ -132,7 +132,7 @@ $depr_method_label = $p->depr_method === 'degressive'
         <strong><?php esc_html_e( 'Afschrijvingsmethode:', 'eme-accounting' ); ?></strong> <?php echo esc_html( $depr_method_label ); ?>.
     </p>
     <p>
-        <?php echo $nihil( $p->cash_valuation_note ); //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+        <?php echo nl2br( esc_html( $p->patrimony_note)); //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
     </p>
     <p>
         <?php esc_html_e( 'Het jaar van aankoop wordt de volledige aankoopwaarde genoteerd. Pas vanaf het jaar daarna worden de afschrijvingen toegepast volgens bovenstaande waardering.', 'eme-accounting' ); ?>
