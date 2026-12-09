@@ -54,13 +54,13 @@ class Menu {
         }
         $subpages[] = [ 'emeaccounting-budget',       __( 'Begroting', 'eme-accounting' ),              'budget',       [ __CLASS__, 'page_budget' ] ];
         $subpages[] = [ 'emeaccounting-patrimony',    __( 'Staat van het Vermogen', 'eme-accounting' ), 'patrimony',    [ __CLASS__, 'page_patrimony' ] ];
+        if ( $show_volunteers ) {
+            $subpages[] = [ 'emeaccounting-volunteers',   __( 'Vrijwilligers', 'eme-accounting' ),          'volunteers',   [ __CLASS__, 'page_volunteers' ] ];
+        }
         $subpages[] = [ 'emeaccounting-reports',      __( 'Rapporten', 'eme-accounting' ),              'reports',      [ __CLASS__, 'page_reports' ] ];
         $subpages[] = [ 'emeaccounting-fiscal-years', __( 'Boekjaren', 'eme-accounting' ),              'fiscalyears',  [ __CLASS__, 'page_fiscal_years' ] ];
         $subpages[] = [ 'emeaccounting-coa',          __( 'Rekeningstelsel', 'eme-accounting' ),        'coa',          [ __CLASS__, 'page_coa' ] ];
         $subpages[] = [ 'emeaccounting-accounts',     __( 'Financiële Rekeningen', 'eme-accounting' ),  'accounts',     [ __CLASS__, 'page_accounts' ] ];
-        if ( $show_volunteers ) {
-            $subpages[] = [ 'emeaccounting-volunteers',   __( 'Vrijwilligers', 'eme-accounting' ),          'volunteers',   [ __CLASS__, 'page_volunteers' ] ];
-        }
         $subpages[] = [ 'emeaccounting-settings',     __( 'Instellingen', 'eme-accounting' ),           'settings',     [ __CLASS__, 'page_settings' ] ];
 
         foreach ( $subpages as [ $slug, $title, $page_key, $callback ] ) {
