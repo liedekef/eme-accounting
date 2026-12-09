@@ -34,6 +34,18 @@ if ( isset( $_POST['eme_accounting_settings_nonce'] )
     }
 }
 
+// ── Handle: menu visibility (Stock / Afschrijvingen / Vrijwilligers) ──
+if ( isset( $_POST['emeacc_menu_nonce'] )
+    && Capabilities::can_manage( 'settings' )
+    && check_admin_referer( 'emeacc_menu', 'emeacc_menu_nonce' ) ) {
+    $settings                          = get_option( 'eme_accounting_settings', [] );
+    $settings['menu_stock']            = (int) (bool) eme_sanitize_request( $_POST['menu_stock'] ?? 0 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+    $settings['menu_depreciation']     = (int) (bool) eme_sanitize_request( $_POST['menu_depreciation'] ?? 0 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+    $settings['menu_volunteers']       = (int) (bool) eme_sanitize_request( $_POST['menu_volunteers'] ?? 0 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+    update_option( 'eme_accounting_settings', $settings );
+    echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Menu-opties opgeslagen.', 'eme-accounting' ) . '</p></div>';
+}
+
 // ── Handle: access matrix ───────────────────────────────────────────────────
 if ( isset( $_POST['emeacc_access_nonce'] )
     && Capabilities::can_manage( 'settings' )
@@ -182,6 +194,9 @@ $settings = wp_parse_args( get_option( 'eme_accounting_settings', [] ), [
     'eme_scope'              => '-3m--12m',
     'eme_cat_ids'            => [],
     'eme_exclude_cat_ids'    => [],
+    'menu_stock'             => 1,
+    'menu_depreciation'      => 1,
+    'menu_volunteers'        => 1,
 ] );
 $accounts     = EMEAccounting\Accounts::get_dropdown();
 $coa_accounts = EMEAccounting\ChartOfAccounts::get_dropdown();
@@ -207,9 +222,9 @@ $active_tab   = sanitize_key( $_GET['tab'] ?? 'general' );
         class="nav-tab <?php echo $active_tab === 'peppol' ? 'nav-tab-active' : ''; ?>">
         <?php esc_html_e( 'Peppol', 'eme-accounting' ); ?>
     </a>
-    <a href="<?php echo esc_url( add_query_arg( 'tab', 'volunteers' ) ); ?>"
-       class="nav-tab <?php echo $active_tab === 'volunteers' ? 'nav-tab-active' : ''; ?>">
-        <?php esc_html_e( 'Vrijwilligers', 'eme-accounting' ); ?>
+    <a href="<?php echo esc_url( add_query_arg( 'tab', 'menu' ) ); ?>"
+       class="nav-tab <?php echo $active_tab === 'menu' ? 'nav-tab-active' : ''; ?>">
+        <?php esc_html_e( 'Menu-opties', 'eme-accounting' ); ?>
     </a>
     <a href="<?php echo esc_url( add_query_arg( 'tab', 'advanced' ) ); ?>"
        class="nav-tab <?php echo $active_tab === 'advanced' ? 'nav-tab-active' : ''; ?>">
@@ -521,14 +536,59 @@ foreach ( array_keys( $all_roles ) as $slug ) {
    </fieldset>
    </form>
 
-<?php elseif ( $active_tab === 'volunteers' ): ?>
+<?php elseif ( $active_tab === 'menu' ): ?>
 
 <?php
-$vzw_cfg = \EMEVzw\Config::get();
+$vzw_cfg        = \EMEVzw\Config::get();
+$menu_stock     = (int) ( $settings['menu_stock'] ?? 1 );
+$menu_depreciation = (int) ( $settings['menu_depreciation'] ?? 1 );
+$menu_volunteers = (int) ( $settings['menu_volunteers'] ?? 1 );
+$group_id       = (int) ( $vzw_cfg->vol_group_id ?? 0 );
+$task_cats      = array_map( 'intval', (array) ( $vzw_cfg->vol_task_categories ?? [] ) );
 ?>
 
+<!-- ═══════════════════════════════════════════════════════════════════════
+     TAB: MENU-OPTIES
+     ══════════════════════════════════════════════════════════════════════ -->
 <div class="eme-acc-form-box">
-<h2><?php esc_html_e( 'Vrijwilligersvergoedingen', 'eme-accounting' ); ?></h2>
+<h2><?php esc_html_e( 'Zichtbaarheid submenu\'s', 'eme-accounting' ); ?></h2>
+<form method="post">
+<?php wp_nonce_field( 'emeacc_menu', 'emeacc_menu_nonce' ); ?>
+<table class="form-table">
+<tr>
+    <th><?php esc_html_e( 'Stock', 'eme-accounting' ); ?></th>
+    <td>
+        <label>
+            <input type="checkbox" name="menu_stock" value="1" <?php echo checked( 1, $menu_stock ); ?>>
+            <?php esc_html_e( 'Toon het submenu "Stock" in de navigatie van EME Boekhouding.', 'eme-accounting' ); ?>
+        </label>
+    </td>
+</tr>
+<tr>
+    <th><?php esc_html_e( 'Afschrijvingen', 'eme-accounting' ); ?></th>
+    <td>
+        <label>
+            <input type="checkbox" name="menu_depreciation" value="1" <?php echo checked( 1, $menu_depreciation ); ?>>
+            <?php esc_html_e( 'Toon het submenu "Afschrijvingen" in de navigatie van EME Boekhouding.', 'eme-accounting' ); ?>
+        </label>
+    </td>
+</tr>
+<tr>
+    <th><?php esc_html_e( 'Vrijwilligers', 'eme-accounting' ); ?></th>
+    <td>
+        <label>
+            <input type="checkbox" name="menu_volunteers" value="1" <?php echo checked( 1, $menu_volunteers ); ?>>
+            <?php esc_html_e( 'Toon het submenu "Vrijwilligers" in de navigatie van EME Boekhouding.', 'eme-accounting' ); ?>
+        </label>
+    </td>
+</tr>
+</table>
+<p><button type="submit" class="button button-primary"><?php esc_html_e( 'Menu-opties opslaan', 'eme-accounting' ); ?></button></p>
+</form>
+</div>
+
+<div class="eme-acc-form-box">
+<h2><?php esc_html_e( 'Vrijwilligers – huidige instellingen', 'eme-accounting' ); ?></h2>
 <p class="description"><?php
     printf( //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         esc_html__( 'De dag-/jaarplafonds en kilometertarieven, evenals de EME-koppeling (groep en event-categorieën), worden beheerd in %s.', 'eme-accounting' ),
@@ -545,6 +605,47 @@ $vzw_cfg = \EMEVzw\Config::get();
         <?php esc_html_e( 'Fiets €/km', 'eme-accounting' ); ?>: <b><?php echo esc_html( number_format_i18n( (float) ( $vzw_cfg->vol_km_rate_bike ?? 0 ), 4 ) ); ?></b>
     </td>
 </tr>
+<?php if ( $group_id || $task_cats ): ?>
+<tr>
+    <th><?php esc_html_e( 'EME-koppeling (vrijwilligers)', 'eme-accounting' ); ?></th>
+    <td>
+        <?php if ( $group_id ): ?>
+        <?php esc_html_e( 'Groep', 'eme-accounting' ); ?>: <b><?php echo esc_html( $group_id ); ?></b>
+        <?php
+        if ( function_exists( 'eme_get_group' ) ) {
+            $g = eme_get_group( $group_id );
+            if ( ! is_wp_error( $g ) && ! empty( $g['group_name'] ) ) {
+                echo ' (' . esc_html( $g['group_name'] ) . ')';
+            }
+        }
+        ?>
+        <br>
+        <?php endif; ?>
+        <?php if ( $task_cats ): ?>
+        <?php esc_html_e( 'Event categorieën', 'eme-accounting' ); ?>:
+        <ul style="margin:0 0 0 1.5em">
+        <?php foreach ( $task_cats as $cid ):
+            $cname = (string) $cid;
+            foreach ( (array) $eme_categories as $cat ) {
+                if ( (int) ( $cat['category_id'] ?? 0 ) === $cid ) {
+                    $cname = $cat['category_name'];
+                    break;
+                }
+            }
+            if ( function_exists( 'eme_get_category' ) ) {
+                $c = eme_get_category( $cid );
+                if ( ! is_wp_error( $c ) && ! empty( $c['category_name'] ) ) {
+                    $cname = $c['category_name'];
+                }
+            }
+        ?>
+        <li><?php echo esc_html( $cname ) . ' (' . (int) $cid . ')'; ?></li>
+        <?php endforeach; ?>
+        </ul>
+        <?php endif; ?>
+    </td>
+</tr>
+<?php endif; ?>
 </table>
 </div>
 
