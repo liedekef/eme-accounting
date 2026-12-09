@@ -44,6 +44,10 @@ if ( isset( $_POST['emeacc_menu_nonce'] )
     $settings['menu_volunteers']       = (int) (bool) eme_sanitize_request( $_POST['menu_volunteers'] ?? 0 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
     update_option( 'eme_accounting_settings', $settings );
     echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Menu-opties opgeslagen.', 'eme-accounting' ) . '</p></div>';
+
+    if (function_exists( 'eme_js_redirect' )) {
+        echo eme_js_redirect(get_permalink(),2); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped redirect is escaped in the function
+    }
 }
 
 // ── Handle: access matrix ───────────────────────────────────────────────────
