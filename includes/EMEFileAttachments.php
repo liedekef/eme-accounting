@@ -407,7 +407,7 @@ class EMEFileAttachments {
                 . " data-random_id='{$random_id}'"
                 . " data-type='{$type}'"
                 . " data-key='{$key}'>"
-                . "<span class='norowselectonclick'>❌</span>"
+                . "🗑"
                 . "</a>";
         }
 
