@@ -5,14 +5,12 @@ defined( 'ABSPATH' ) || exit;
 use EMEAccounting\Volunteers;
 use EMEAccounting\Capabilities;
 
-$cfg       = \EMEVzw\Config::get();
 $settings  = wp_parse_args( get_option( 'eme_accounting_settings', [] ), [] );
 $year      = isset( $_GET['year'] ) ? (int) $_GET['year'] : (int) current_time( 'Y' ); //phpcs:ignore WordPress.Security.NonceVerification
 $lim       = Volunteers::limits();
 $km_rates  = Volunteers::km_rates();
 $proposed  = Volunteers::get_rows( $year, 'proposed' );
 $settings_url = admin_url( 'admin.php?page=emeaccounting-settings&tab=volunteers' );
-$vzw_settings = admin_url( 'admin.php?page=emevzwhelper-config&tab=volunteers' );
 $this_year = (int) current_time( 'Y' );
 $types     = Volunteers::comp_types();
 $modes     = Volunteers::travel_modes();
@@ -25,20 +23,20 @@ $can_manage = Capabilities::can_manage( 'volunteers' );
 <div class="notice notice-warning inline"><p><?php
     printf( //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         esc_html__( 'De forfaitplafonds zijn nog niet ingesteld, dus er wordt niets gecontroleerd. Stel ze in bij %s.', 'eme-accounting' ),
-        '<a href="' . esc_url( $vzw_settings ) . '">' . esc_html__( 'Instellingen VZW', 'eme-accounting' ) . '</a>'
+        '<a href="' . esc_url( $settings_url ) . '">' . esc_html__( 'Instellingen EME Boekhouding', 'eme-accounting' ) . '</a>'
     );
 ?></p></div>
-<?php elseif ( (int) ( $cfg->vol_limits_year ?? 0 ) !== $year ): ?>
+<?php elseif ( (int) ( $settings['vol_limits_year'] ?? 0 ) !== $year ): ?>
 <div class="notice notice-warning inline"><p><?php
     printf( //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         /* translators: 1 year the ceilings were set for, 2 shown year, 3 link */
         esc_html__( 'De ingestelde plafonds/tarieven gelden voor %1$s, maar je bekijkt %2$d. Controleer de bedragen en pas ze aan in %3$s.', 'eme-accounting' ),
-        ! empty( $cfg->vol_limits_year ) ? (int) $cfg->vol_limits_year : esc_html__( '(geen jaar ingesteld)', 'eme-accounting' ),
+        ! empty( $settings['vol_limits_year'] ) ? (int) $settings['vol_limits_year'] : esc_html__( '(geen jaar ingesteld)', 'eme-accounting' ),
         $year,
-        '<a href="' . esc_url( $vzw_settings ) . '">' . esc_html__( 'Instellingen VZW', 'eme-accounting' ) . '</a>'
+        '<a href="' . esc_url( $settings_url ) . '">' . esc_html__( 'Instellingen EME Boekhouding', 'eme-accounting' ) . '</a>'
     );
-    if ( ! empty( $cfg->vol_limits_url ) ) {
-        echo ' <a href="' . esc_url( $cfg->vol_limits_url ) . '" target="_blank" rel="noopener">' . esc_html__( 'Actuele bedragen opzoeken', 'eme-accounting' ) . '</a>';
+    if ( ! empty( $settings['vol_limits_url'] ) ) {
+        echo ' <a href="' . esc_url( $settings['vol_limits_url'] ) . '" target="_blank" rel="noopener">' . esc_html__( 'Actuele bedragen opzoeken', 'eme-accounting' ) . '</a>';
     }
 ?></p></div>
 <?php endif; ?>

@@ -22,7 +22,7 @@ defined( 'ABSPATH' ) || exit;
 class Installer {
 
     const DB_VERSION_OPTION = 'eme_accounting_db_version';
-    const DB_VERSION        = '32';
+    const DB_VERSION        = '33';
     const CRON_HOOK         = 'eme_accounting_weekly_rebuild_totals';
 
     /**
@@ -222,6 +222,23 @@ class Installer {
             $table = $wpdb->prefix . 'emeacc_patrimony';
             if ( ! $wpdb->get_var( $wpdb->prepare( "SHOW COLUMNS FROM `{$table}` LIKE %s", 'patrimony_note' ) ) ) { //phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
                 $wpdb->query( "ALTER TABLE `{$table}` ADD COLUMN patrimony_note TEXT" ); //phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            }
+        }
+        if ( $current_version && $current_version < 33 ) {
+            // Volunteer settings moved from eme-vzw-helper to eme-accounting.
+            // Copy any existing vol_* values from the helper's settings into the
+            // accounting settings (without overwriting values already set there).
+            $helper = get_option( 'emevzw_helper_settings', [] );
+            if ( is_array( $helper ) ) {
+                $keys = [ 'vol_day_limit', 'vol_year_limit', 'vol_limits_year', 'vol_limits_url',
+                          'vol_km_rate_car', 'vol_km_rate_bike', 'vol_group_id', 'vol_task_categories' ];
+                $acct = get_option( 'eme_accounting_settings', [] );
+                foreach ( $keys as $key ) {
+                    if ( array_key_exists( $key, $helper ) && ! array_key_exists( $key, $acct ) ) {
+                        $acct[ $key ] = $helper[ $key ];
+                    }
+                }
+                update_option( 'eme_accounting_settings', $acct );
             }
         }
     }

@@ -63,10 +63,9 @@ class Volunteers {
     }
 
     private static function settings(): array {
-        $vzw = \EMEVzw\Config::get();
         return wp_parse_args( get_option( 'eme_accounting_settings', [] ), [
-            'vol_group_id'        => (int) ( $vzw->vol_group_id ?? 0 ),
-            'vol_task_categories' => array_map( 'intval', (array) ( $vzw->vol_task_categories ?? [] ) ),
+            'vol_group_id'        => 0,
+            'vol_task_categories' => [],
             'vol_recon_account_ids' => [],
         ] );
     }
@@ -75,16 +74,16 @@ class Volunteers {
      * Helpers
      * ------------------------------------------------------------------ */
 
-    /** Ceilings from the VZW helper settings: [ 'day' => float, 'year' => float ] (0 = not set). */
+    /** Ceilings from the eme-accounting settings: [ 'day' => float, 'year' => float ] (0 = not set). */
     public static function limits(): array {
-        $c = \EMEVzw\Config::get();
-        return [ 'day' => (float) ( $c->vol_day_limit ?? 0 ), 'year' => (float) ( $c->vol_year_limit ?? 0 ) ];
+        $s = get_option( 'eme_accounting_settings', [] );
+        return [ 'day' => (float) ( $s['vol_day_limit'] ?? 0 ), 'year' => (float) ( $s['vol_year_limit'] ?? 0 ) ];
     }
 
-    /** Max kilometer rates from VZW helper settings (per km): [ 'car' => float, 'bike' => float ]. */
+    /** Max kilometer rates from eme-accounting settings (per km): [ 'car' => float, 'bike' => float ]. */
     public static function km_rates(): array {
-        $c = \EMEVzw\Config::get();
-        return [ 'car' => (float) ( $c->vol_km_rate_car ?? 0 ), 'bike' => (float) ( $c->vol_km_rate_bike ?? 0 ) ];
+        $s = get_option( 'eme_accounting_settings', [] );
+        return [ 'car' => (float) ( $s['vol_km_rate_car'] ?? 0 ), 'bike' => (float) ( $s['vol_km_rate_bike'] ?? 0 ) ];
     }
 
     /** Yearly max for transport reimbursements (km + openbaar vervoer): 2000 * car km rate. */

@@ -33,35 +33,39 @@ class Menu {
             'menu_stock'        => 1,
             'menu_depreciation' => 1,
             'menu_volunteers'   => 1,
+            'menu_peppol'       => 1,
         ] );
         $show_stock        = (int) ( $settings['menu_stock'] ?? 1 );
         $show_depreciation = (int) ( $settings['menu_depreciation'] ?? 1 );
         $show_volunteers   = (int) ( $settings['menu_volunteers'] ?? 1 );
+        $show_peppol       = (int) ( $settings['menu_peppol'] ?? 1 );
 
         // [ menu_slug, title, page_key, callback ]
         $subpages = [
-            [ 'emeaccounting',              __( 'Dashboard', 'eme-accounting' ),              'dashboard',    [ __CLASS__, 'page_dashboard' ] ],
-            [ 'emeaccounting-journal',      __( 'Dagboek', 'eme-accounting' ),                'journal',      [ __CLASS__, 'page_journal' ] ],
-            [ 'emeaccounting-import',       __( 'Import / Reconciliatie', 'eme-accounting' ), 'import',       [ __CLASS__, 'page_import' ] ],
-            [ 'emeaccounting-peppol',       __( 'Peppol inbox', 'eme-accounting' ),           'peppol',       [ __CLASS__, 'page_peppol' ] ],
+            [ 'emeaccounting', __( 'Dashboard', 'eme-accounting' ), 'dashboard', [ __CLASS__, 'page_dashboard' ] ],
+            [ 'emeaccounting-journal', __( 'Dagboek', 'eme-accounting' ), 'journal', [ __CLASS__, 'page_journal' ] ],
+            [ 'emeaccounting-import',  __( 'Import / Reconciliatie', 'eme-accounting' ), 'import', [ __CLASS__, 'page_import' ] ],
         ];
 
+        if ( $show_peppol ) {
+            $subpages[] = [ 'emeaccounting-peppol', __( 'Peppol inbox', 'eme-accounting' ), 'peppol', [ __CLASS__, 'page_peppol' ] ];
+        }
         if ( $show_stock ) {
-            $subpages[] = [ 'emeaccounting-stock',        __( 'Stock', 'eme-accounting' ),                  'stock',        [ __CLASS__, 'page_stock' ] ];
+            $subpages[] = [ 'emeaccounting-stock', __( 'Stock', 'eme-accounting' ), 'stock', [ __CLASS__, 'page_stock' ] ];
         }
         if ( $show_depreciation ) {
-            $subpages[] = [ 'emeaccounting-depreciation', __( 'Afschrijvingen', 'eme-accounting' ),         'depreciation', [ __CLASS__, 'page_depreciation' ] ];
+            $subpages[] = [ 'emeaccounting-depreciation', __( 'Afschrijvingen', 'eme-accounting' ), 'depreciation', [ __CLASS__, 'page_depreciation' ] ];
         }
-        $subpages[] = [ 'emeaccounting-budget',       __( 'Begroting', 'eme-accounting' ),              'budget',       [ __CLASS__, 'page_budget' ] ];
-        $subpages[] = [ 'emeaccounting-patrimony',    __( 'Staat van het Vermogen', 'eme-accounting' ), 'patrimony',    [ __CLASS__, 'page_patrimony' ] ];
+        $subpages[] = [ 'emeaccounting-budget', __( 'Begroting', 'eme-accounting' ), 'budget', [ __CLASS__, 'page_budget' ] ];
+        $subpages[] = [ 'emeaccounting-patrimony',  __( 'Staat van het Vermogen', 'eme-accounting' ), 'patrimony', [ __CLASS__, 'page_patrimony' ] ];
         if ( $show_volunteers ) {
-            $subpages[] = [ 'emeaccounting-volunteers',   __( 'Vrijwilligers', 'eme-accounting' ),          'volunteers',   [ __CLASS__, 'page_volunteers' ] ];
+            $subpages[] = [ 'emeaccounting-volunteers', __( 'Vrijwilligers', 'eme-accounting' ), 'volunteers', [ __CLASS__, 'page_volunteers' ] ];
         }
-        $subpages[] = [ 'emeaccounting-reports',      __( 'Rapporten', 'eme-accounting' ),              'reports',      [ __CLASS__, 'page_reports' ] ];
-        $subpages[] = [ 'emeaccounting-fiscal-years', __( 'Boekjaren', 'eme-accounting' ),              'fiscalyears',  [ __CLASS__, 'page_fiscal_years' ] ];
-        $subpages[] = [ 'emeaccounting-coa',          __( 'Rekeningstelsel', 'eme-accounting' ),        'coa',          [ __CLASS__, 'page_coa' ] ];
-        $subpages[] = [ 'emeaccounting-accounts',     __( 'Financiële Rekeningen', 'eme-accounting' ),  'accounts',     [ __CLASS__, 'page_accounts' ] ];
-        $subpages[] = [ 'emeaccounting-settings',     __( 'Instellingen', 'eme-accounting' ),           'settings',     [ __CLASS__, 'page_settings' ] ];
+        $subpages[] = [ 'emeaccounting-reports',      __( 'Rapporten', 'eme-accounting' ), 'reports',     [ __CLASS__, 'page_reports' ] ];
+        $subpages[] = [ 'emeaccounting-fiscal-years', __( 'Boekjaren', 'eme-accounting' ), 'fiscalyears', [ __CLASS__, 'page_fiscal_years' ] ];
+        $subpages[] = [ 'emeaccounting-coa',      __( 'Rekeningstelsel', 'eme-accounting' ), 'coa', [ __CLASS__, 'page_coa' ] ];
+        $subpages[] = [ 'emeaccounting-accounts', __( 'Financiële Rekeningen', 'eme-accounting' ), 'accounts', [ __CLASS__, 'page_accounts' ] ];
+        $subpages[] = [ 'emeaccounting-settings', __( 'Instellingen', 'eme-accounting' ), 'settings', [ __CLASS__, 'page_settings' ] ];
 
         foreach ( $subpages as [ $slug, $title, $page_key, $callback ] ) {
             add_submenu_page(
