@@ -398,10 +398,10 @@ class EMEFileAttachments {
 
         $is_image = str_starts_with( $file['mimetype'], 'image/' );
         $link_class = $is_image ? 'image-preview-link norowselectonclick' : 'norowselectonclick';
-        $link = "<a id='upload-{$random_id}' class='{$link_class}' target='_blank' href='{$url}'>{$name}</a>";
+        $link = "<a id='upload-{$random_id}' class='{$link_class}' target='_blank' href='{$url}' style='text-decoration: none'>{$name}</a>";
 
         if ($deletelink) {
-            $link .= " <a class='del_upload-button norowselectonclick' href='#'"
+            $link .= " <a class='del_upload-button norowselectonclick' href='#' style='text-decoration: none' title='Verwijder'"
                 . " data-id='{$id}'"
                 . " data-name='{$name}'"
                 . " data-random_id='{$random_id}'"

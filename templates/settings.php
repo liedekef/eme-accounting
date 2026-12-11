@@ -583,7 +583,6 @@ $menu_depreciation = (int) ( $settings['menu_depreciation'] ?? 1 );
 $menu_volunteers   = (int) ( $settings['menu_volunteers'] ?? 1 );
 $menu_peppol       = (int) ( $settings['menu_peppol'] ?? 1 );
 $group_id          = (int) ( $settings['vol_group_id'] ?? 0 );
-$task_cats         = array_map( 'intval', (array) ( $settings['vol_task_categories'] ?? [] ) );
 ?>
 
 <!-- ═══════════════════════════════════════════════════════════════════════
@@ -698,20 +697,17 @@ $eme_categories = eme_get_categories();
         <select id="vol_group_id" name="vol_group_id">
             <option value="0"><?php esc_html_e( '— Geen —', 'eme-accounting' ); ?></option>
             <?php foreach ( $eme_groups as $group ): ?>
-            <option value="<?php echo (int) ( $group['group_id'] ?? $group['id'] ?? 0 ); ?>" <?php echo selected( (int) ( $vsettings['vol_group_id'] ?? 0 ), (int) ( $group['group_id'] ?? $group['id'] ?? 0 ), false ); ?>><?php echo esc_html( $group['name'] ?? $group['group_name'] ?? '' ); ?></option>
+            <option value="<?php echo (int) $group['group_id']; ?>" <?php echo selected( (int) ( $settings['vol_group_id'] ?? 0 ), (int) $group['group_id'], false ); ?>><?php echo esc_html( $group['name'] ); ?></option>
             <?php endforeach; ?>
         </select>
         <span class="description"><?php esc_html_e( 'Enkel om te waarschuwen als iemand een vergoeding krijgt maar niet in deze groep zit. Er wordt niets naar EME geschreven.', 'eme-accounting' ); ?></span>
     </div>
 
     <div class="eme-acc-field" style="flex:2">
-        <label><?php esc_html_e( 'Taakinschrijvingen importeren uit deze event-categorieën', 'eme-accounting' ); ?></label>
-        <?php foreach ( $eme_categories as $cat ): ?>
-        <label style="display:inline-flex;align-items:center;gap:4px;margin-right:12px">
-            <input type="checkbox" name="vol_task_categories[]" value="<?php echo (int) $cat['category_id']; ?>" <?php echo checked( in_array( (int) $cat['category_id'], array_map( 'intval', (array) ( $vsettings['vol_task_categories'] ?? [] ) ), true ), true, false ); ?>>
-            <?php echo esc_html( $cat['category_name'] ); ?>
-        </label>
-        <?php endforeach; ?>
+        <label for="vol_task_categories"><?php esc_html_e( 'Taakinschrijvingen importeren uit deze event-categorieën', 'eme-accounting' ); ?></label>
+        <?php
+            echo eme_ui_multiselect_key_value( $settings['vol_task_categories'], 'vol_task_categories', $eme_categories, 'category_id', 'category_name', 3, '', 0, 'eme_snapselect' ); //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted HTML from eme_ui_multiselect()
+        ?>
         <span class="description"><?php esc_html_e( 'Alleen taken van events in de aangevinkte categorieën kunnen als voorstel geïmporteerd worden. Niets aangevinkt = geen import.', 'eme-accounting' ); ?></span>
     </div>
 </div>
