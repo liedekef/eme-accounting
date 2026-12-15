@@ -275,6 +275,7 @@
         html += row('Openstaand', fmtCur(data.amount_due, data.currency));
         html += row('IBAN', E(data.payment_iban || ''));
         html += row('Betalingsreferentie', E(data.payment_reference || ''));
+        html += row('Betalingsvoorwaarden', E(data.payment_terms || ''));
         html += row('Aankooporder', E(data.purchase_order || ''));
         html += row('Nota', E(data.note || ''));
         html += row('Toestand', E(data.peppol_status || ''));
