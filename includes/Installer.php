@@ -22,7 +22,7 @@ defined( 'ABSPATH' ) || exit;
 class Installer {
 
     const DB_VERSION_OPTION = 'eme_accounting_db_version';
-    const DB_VERSION        = '33';
+    const DB_VERSION        = '34';
     const CRON_HOOK         = 'eme_accounting_weekly_rebuild_totals';
 
     /**
@@ -239,6 +239,14 @@ class Installer {
                     }
                 }
                 update_option( 'eme_accounting_settings', $acct );
+            }
+        }
+        if ( $current_version && $current_version < 34 ) {
+            // Store payment terms (PaymentTerms/Note) separately from the
+            // payment reference (PaymentID) so the reference column stays clean.
+            $table = $wpdb->prefix . 'emeacc_peppol_documents';
+            if ( ! $wpdb->get_var( $wpdb->prepare( "SHOW COLUMNS FROM `{$table}` LIKE %s", 'payment_terms' ) ) ) { //phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+                $wpdb->query( "ALTER TABLE `{$table}` ADD COLUMN payment_terms VARCHAR(255) NOT NULL DEFAULT '' AFTER payment_reference" ); //phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             }
         }
     }
@@ -714,6 +722,7 @@ class Installer {
             amount_due           DECIMAL(14,2)   NOT NULL DEFAULT 0.00,
             payment_iban         VARCHAR(34)     NOT NULL DEFAULT '',
             payment_reference    VARCHAR(140)    NOT NULL DEFAULT '',
+            payment_terms        VARCHAR(255)    NOT NULL DEFAULT '',
             note                 TEXT,
             extracted_info       VARCHAR(255)    NOT NULL DEFAULT '',
             items_json           LONGTEXT,

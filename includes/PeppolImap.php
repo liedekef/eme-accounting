@@ -701,9 +701,7 @@ class PeppolImap {
         $payment = self::first( $xpath, './*[local-name()="PaymentMeans"]', $root );
         $iban    = $payment ? self::text( $xpath, './/*[local-name()="PayeeFinancialAccount"]/*[local-name()="ID"]', $payment ) : '';
         $reference = $payment ? self::text( $xpath, './*[local-name()="PaymentID"]', $payment ) : '';
-        if ( $reference === '' ) {
-            $reference = self::text( $xpath, './*[local-name()="PaymentTerms"]/*[local-name()="Note"]', $root );
-        }
+        $terms   = $payment ? self::text( $xpath, './*[local-name()="PaymentTerms"]/*[local-name()="Note"]', $root ) : '';
 
         return [
             'id'                 => mb_substr( $doc_id, 0, 64 ),
@@ -730,6 +728,7 @@ class PeppolImap {
             'invoice_total'      => round( $invoice_total, 2 ),
             'amount_due'         => round( $amount_due, 2 ),
             'payment_details'    => [ [ 'iban' => $iban, 'payment_reference' => $reference ] ],
+            'payment_terms'      => $terms,
             'note'               => self::text( $xpath, './*[local-name()="Note"]', $root ),
             'items'              => $items,
             'tax_details'        => $taxes,

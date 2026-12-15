@@ -635,6 +635,7 @@ class Peppol {
             'amount_due'         => isset( $doc['amount_due'] ) ? (float) $doc['amount_due'] : (float) ( $doc['invoice_total'] ?? 0 ),
             'payment_iban'       => self::s( $payment['iban'] ?? '', 34 ),
             'payment_reference'  => self::s( $payment['payment_reference'] ?? '', 140 ),
+            'payment_terms'      => self::s( $doc['payment_terms'] ?? $doc['payment_term'] ?? '', 255 ),
             'note'               => self::s( $doc['note'] ?? '' ),
             'items_json'         => wp_json_encode( $doc['items'] ?? [] ),
             'tax_details_json'   => wp_json_encode( $doc['tax_details'] ?? [] ),
