@@ -35,7 +35,7 @@ class Peppol {
     private const LIST_EXCLUDED_COLUMNS = [ 'items_json', 'tax_details_json', 'attachments_json' ];
 
     /** @var \EMEFileAttachments|null */
-    private static ?\EMEFileAttachments $attachments = null;
+    private static ?EMEFileAttachments $attachments = null;
 
     public static function init(): void {
         add_action( 'wp_ajax_eme_accounting_peppol_list',    [ __CLASS__, 'ajax_list' ] );
@@ -54,10 +54,10 @@ class Peppol {
      * Attachments
      * ------------------------------------------------------------------ */
 
-    public static function get_attachments(): \EMEFileAttachments {
+    public static function get_attachments(): EMEFileAttachments {
         if ( self::$attachments === null ) {
             $upload            = wp_upload_dir();
-            self::$attachments = new \EMEFileAttachments(
+            self::$attachments = new EMEFileAttachments(
                 $upload['basedir'] . '/eme-accounting',
                 $upload['baseurl'] . '/eme-accounting'
             );
@@ -216,7 +216,7 @@ class Peppol {
         $row->items           = json_decode( (string) $row->items_json, true ) ?: [];
         $row->tax_details     = json_decode( (string) $row->tax_details_json, true ) ?: [];
         $row->attachments     = json_decode( (string) $row->attachments_json, true ) ?: [];
-        $row->files           = self::files_html( (int) $row->id ) . self::xml_pdf_links_html( $row );
+        $row->files           = self::files_html( (int) $row->id ) . ' ' . self::xml_pdf_links_html( $row );
         $row->invoice_date    = $row->invoice_date ? eme_localized_date( $row->invoice_date . 'UTC', EME_TIMEZONE ) : '';
         $row->due_date        = $row->due_date ? eme_localized_date( $row->due_date . 'UTC', EME_TIMEZONE ) : '';
         $row->received_at     = $row->received_at ? eme_localized_datetime( $row->received_at . 'UTC', EME_TIMEZONE ) : '';
@@ -1148,8 +1148,7 @@ class Peppol {
                 'n'      => $i,
                 'nonce'  => wp_create_nonce( 'eme_accounting_nonce' ),
             ], admin_url( 'admin-ajax.php' ) );
-            $label = $node['name'] !== '' ? $node['name'] : __( 'PDF', 'eme-accounting' );
-            $html .= '<div><a href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a> <span class="description">(' . esc_html__( 'uit XML', 'eme-accounting' ) . ')</span></div>';
+            $html .= '<a href="' . esc_url( $url ) . '" title="' . esc_attr__( 'PDF', 'eme-accounting' ) . '">(PDF versie)</a>';
         }
         return $html;
     }
@@ -1166,7 +1165,15 @@ class Peppol {
             wp_die( 'PDF not found.', '', [ 'response' => 404 ] );
         }
 
-        $name = sanitize_file_name( $nodes[ $n ]['name'] !== '' ? $nodes[ $n ]['name'] : 'document-' . $id . '.pdf' );
+        $name = 'document-' . $id . '.pdf';
+        $ubl_files = self::get_attachments()->get_files( $id, self::TYPE, 'ubl' );
+        if ( ! empty( $ubl_files ) ) {
+            $xml_base = pathinfo( $ubl_files[0]['name'], PATHINFO_FILENAME );
+            if ( $xml_base !== '' ) {
+                $name = $xml_base . '.pdf';
+            }
+        }
+        $name = sanitize_file_name( $name );
         if ( strtolower( pathinfo( $name, PATHINFO_EXTENSION ) ) !== 'pdf' ) {
             $name .= '.pdf';
         }
@@ -1186,9 +1193,10 @@ class Peppol {
 
     private static function files_html( int $row_id ): string {
         $atts = self::get_attachments();
-        return $atts->get_links_html( $row_id, self::TYPE, 'ubl' )
-            . $atts->get_links_html( $row_id, self::TYPE, 'pdf' )
-            . $atts->get_links_html( $row_id, self::TYPE, 'att' );
+        return $atts->get_links_html( $row_id, self::TYPE, 'ubl' );
+        //return $atts->get_links_html( $row_id, self::TYPE, 'ubl' )
+        //    . $atts->get_links_html( $row_id, self::TYPE, 'pdf' )
+        //    . $atts->get_links_html( $row_id, self::TYPE, 'att' );
     }
 
     private static function autom_paid_sql( string $alias = 'd' ): string {

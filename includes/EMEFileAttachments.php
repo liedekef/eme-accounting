@@ -1,4 +1,7 @@
 <?php
+namespace EMEAccounting;
+
+defined( 'ABSPATH' ) || exit;
 
 /**
  * Standalone file-attachment helper.
@@ -194,7 +197,7 @@ class EMEFileAttachments {
         // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- remote download storage
         $written = file_put_contents( $tmp, $contents );
         if ( $written !== strlen( $contents ) || ! rename( $tmp, $dest ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- same-directory atomic move
-            wp_delete_file( $tmp );
+            \wp_delete_file( $tmp );
             return false;
         }
 
@@ -224,7 +227,7 @@ class EMEFileAttachments {
     public function delete_one( string $stored_filename, int $id, string $type ): void {
         $path = $this->target_dir( $id, $type ) . '/' . $stored_filename;
         if ( is_file( $path ) ) {
-            wp_delete_file( $path );
+            \wp_delete_file( $path );
         }
     }
 
@@ -374,11 +377,11 @@ class EMEFileAttachments {
      * @param  string $key
      * @return string
      */
-    public function get_links_html( int $id, string $type, string $key = 'files' ): string {
-        return implode( '', $this->get_links( $id, $type, $key ) );
+    public function get_links_html( int $id, string $type, string $key = 'files', string $separator = '<br>' ): string {
+        return implode( $separator, $this->get_links( $id, $type, $key ) );
     }
-    public function get_delete_links_html( int $id, string $type, string $key = 'files' ): string {
-        return implode( '', $this->get_delete_links( $id, $type, $key ) );
+    public function get_delete_links_html( int $id, string $type, string $key = 'files', string $separator = '<br>' ): string {
+        return implode( $separator, $this->get_delete_links( $id, $type, $key ) );
     }
 
     /**
@@ -398,7 +401,7 @@ class EMEFileAttachments {
 
         $is_image = str_starts_with( $file['mimetype'], 'image/' );
         $link_class = $is_image ? 'image-preview-link norowselectonclick' : 'norowselectonclick';
-        $link = "<a id='upload-{$random_id}' class='{$link_class}' target='_blank' href='{$url}' style='text-decoration: none'>{$name}</a>";
+        $link = "<a class='{$link_class}' target='_blank' href='{$url}' style='text-decoration: none'>{$name}</a>";
 
         if ($deletelink) {
             $link .= " <a class='del_upload-button norowselectonclick' href='#' style='text-decoration: none' title='Verwijder'"
@@ -411,7 +414,7 @@ class EMEFileAttachments {
                 . "</a>";
         }
 
-        return "<div id='span_{$random_id}'>{$link}<br></div>";
+        return $link;
     }
 
     /* ------------------------------------------------------------------
@@ -435,9 +438,9 @@ class EMEFileAttachments {
     public function ajax_delete(): void {
         $id        = isset( $_POST['id'] )        ? (int) $_POST['id']                              : 0;
         $type      = isset( $_POST['type'] )      ? sanitize_key( $_POST['type'] )                  : '';
-        $random_id = isset( $_POST['random_id'] ) ? $this->sanitize_filepart( eme_sanitize_request( $_POST['random_id'] ) ) : ''; //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        $random_id = isset( $_POST['random_id'] ) ? $this->sanitize_filepart( \eme_sanitize_request( $_POST['random_id'] ) ) : ''; //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
         $key       = isset( $_POST['key'] )       ? sanitize_key( $_POST['key'] )                   : '';
-        $raw_name  = isset( $_POST['name'] )      ? trim( eme_sanitize_request( $_POST['name'] ) )   : ''; //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        $raw_name  = isset( $_POST['name'] )      ? trim( \eme_sanitize_request( $_POST['name'] ) )   : ''; //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 
         if ( ! $id || ! $type || ! $random_id || ! $key || ! $raw_name ) {
             wp_send_json_error( 'Missing parameters.' );
@@ -479,9 +482,9 @@ class EMEFileAttachments {
     public function ajax_download(): void {
         $id        = isset( $_GET['id'] )        ? (int) $_GET['id']                              : 0;
         $type      = isset( $_GET['type'] )      ? sanitize_key( $_GET['type'] )                  : '';
-        $random_id = isset( $_GET['random_id'] ) ? $this->sanitize_filepart( eme_sanitize_request( $_GET['random_id'] ) ) : ''; //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        $random_id = isset( $_GET['random_id'] ) ? $this->sanitize_filepart( \eme_sanitize_request( $_GET['random_id'] ) ) : ''; //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
         $key       = isset( $_GET['key'] )       ? sanitize_key( $_GET['key'] )                   : '';
-        $raw_name  = isset( $_GET['name'] )      ? trim( eme_sanitize_request( $_GET['name'] ) )   : ''; //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        $raw_name  = isset( $_GET['name'] )      ? trim( \eme_sanitize_request( $_GET['name'] ) )   : ''; //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 
         if ( ! $id || ! $type || ! $random_id || ! $key || ! $raw_name ) {
             wp_die( 'Missing parameters.', '', [ 'response' => 400 ] );
@@ -587,7 +590,7 @@ class EMEFileAttachments {
     private function del_tree( string $dir ): bool {
         foreach ( array_diff( scandir( $dir ), [ '.', '..' ] ) as $item ) {
             $full = "$dir/$item";
-            is_dir( $full ) ? $this->del_tree( $full ) : wp_delete_file( $full );
+            is_dir( $full ) ? $this->del_tree( $full ) : \wp_delete_file( $full );
         }
         // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- directory cleanup
         return rmdir( $dir );

@@ -17,7 +17,7 @@ use EMEAccounting\Capabilities;
 class Journal {
 
     /** @var \EMEFileAttachments */
-    private static \EMEFileAttachments $attachments;
+    private static EMEFileAttachments $attachments;
 
     public static function init(): void {
         add_action( 'wp_ajax_eme_accounting_save_entry',              [ __CLASS__, 'ajax_save' ] );
@@ -27,14 +27,14 @@ class Journal {
         add_action( 'wp_ajax_eme_accounting_events_list',             [ __CLASS__, 'ajax_events_snapselect' ] );
         add_action( 'wp_ajax_eme_accounting_del_journal_attachment',  [ __CLASS__, 'ajax_delete_attachment' ] );
 
-        add_action( 'wp_ajax_' . \EMEFileAttachments::DOWNLOAD_ACTION, [ __CLASS__, 'ajax_download_attachment' ] );
+        add_action( 'wp_ajax_' . EMEFileAttachments::DOWNLOAD_ACTION, [ __CLASS__, 'ajax_download_attachment' ] );
 
         // Auto-delete attachment files when a journal entry is removed.
         add_action( 'eme_accounting_journal_deleted',                 [ __CLASS__, 'on_entry_deleted' ] );
 
         // Create EMEFileAttachments instance for journal entries.
         $upload = wp_upload_dir();
-        self::$attachments = new \EMEFileAttachments(
+        self::$attachments = new EMEFileAttachments(
             $upload['basedir'] . '/eme-accounting',
             $upload['baseurl'] . '/eme-accounting'
         );
@@ -491,7 +491,7 @@ class Journal {
     /**
      * For usage in templates
      */
-    public static function get_attachments(): \EMEFileAttachments {
+    public static function get_attachments(): EMEFileAttachments {
         return self::$attachments;
     }
 

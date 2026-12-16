@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Volunteers {
 
-    private static ?\EMEFileAttachments $attachments = null;
+    private static ?EMEFileAttachments $attachments = null;
 
     public static function init(): void {
         add_action( 'wp_ajax_eme_accounting_save_vol',          [ __CLASS__, 'ajax_save' ] );
@@ -30,14 +30,14 @@ class Volunteers {
         // EMEFileAttachments download action to avoid double-hooking.
 
         $upload = wp_upload_dir();
-        self::$attachments = new \EMEFileAttachments(
+        self::$attachments = new EMEFileAttachments(
             $upload['basedir'] . '/eme-accounting',
             $upload['baseurl'] . '/eme-accounting'
         );
         self::$attachments->protect();
     }
 
-    public static function get_attachments(): \EMEFileAttachments {
+    public static function get_attachments(): EMEFileAttachments {
         return self::$attachments;
     }
 
