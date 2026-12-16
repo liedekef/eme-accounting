@@ -22,7 +22,7 @@ defined( 'ABSPATH' ) || exit;
 class Installer {
 
     const DB_VERSION_OPTION = 'eme_accounting_db_version';
-    const DB_VERSION        = '34';
+    const DB_VERSION        = '35';
     const CRON_HOOK         = 'eme_accounting_weekly_rebuild_totals';
 
     /**
@@ -208,6 +208,13 @@ class Installer {
             $table = $wpdb->prefix . 'emeacc_peppol_documents';
             if ( ! $wpdb->get_var( $wpdb->prepare( "SHOW COLUMNS FROM `{$table}` LIKE %s", 'payment_terms' ) ) ) { //phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
                 $wpdb->query( "ALTER TABLE `{$table}` ADD COLUMN payment_terms VARCHAR(255) NOT NULL DEFAULT '' AFTER payment_reference" ); //phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            }
+        }
+        if ( $current_version && $current_version < 35 ) {
+            // BT-10 kopersreferentie apart van het bestelnummer.
+            $table = $wpdb->prefix . 'emeacc_peppol_documents';
+            if ( ! $wpdb->get_var( $wpdb->prepare( "SHOW COLUMNS FROM `{$table}` LIKE %s", 'buyer_reference' ) ) ) { //phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+                $wpdb->query( "ALTER TABLE `{$table}` ADD COLUMN buyer_reference VARCHAR(100) NOT NULL DEFAULT '' AFTER purchase_order" ); //phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             }
         }
     }
@@ -577,6 +584,7 @@ class Installer {
             due_date             DATE                     DEFAULT NULL,
             currency             VARCHAR(3)      NOT NULL DEFAULT 'EUR',
             purchase_order       VARCHAR(100)    NOT NULL DEFAULT '',
+            buyer_reference      VARCHAR(100)    NOT NULL DEFAULT '',
             vendor_name          VARCHAR(255)    NOT NULL DEFAULT '',
             vendor_tax_id        VARCHAR(64)     NOT NULL DEFAULT '',
             vendor_company_id    VARCHAR(64)     NOT NULL DEFAULT '',

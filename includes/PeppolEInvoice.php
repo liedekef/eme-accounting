@@ -632,7 +632,7 @@ class PeppolEInvoice {
             if ( $processed >= (int) $opts['limit'] ) {
                 return false;
             }
-            $result = self::fetch_document( $id );
+            $result = self::fetch_document( $id, $item );
             if ( is_wp_error( $result ) ) {
                 $errors++;
             } else {
@@ -691,7 +691,16 @@ class PeppolEInvoice {
      *
      * @return true|\WP_Error
      */
-    public static function fetch_document( string $document_id ) {
+    /**
+     * Download metadata, UBL and attachments for one document.
+     *
+     * When $item is provided (poll path) its state/direction/created_at are
+     * used as transport metadata and the $api->document() call is skipped.
+     * Without $item (webhook / retry / cron path) metadata is fetched first.
+     *
+     * @return true|\WP_Error
+     */
+    public static function fetch_document( string $document_id, ?array $item = null ) {
         $document_id = trim( sanitize_text_field( $document_id ) );
         if ( $document_id === '' ) {
             return new \WP_Error( 'peppol_no_document', __( 'Leeg document-id.', 'eme-accounting' ) );
@@ -702,24 +711,89 @@ class PeppolEInvoice {
             return new \WP_Error( 'peppol_no_key', __( 'Geen Peppol API-key ingesteld.', 'eme-accounting' ) );
         }
 
-        $doc = $api->document( $document_id );
-        if ( is_wp_error( $doc ) ) {
-            self::mark_failed( $document_id, $doc->get_error_message(), false );
-            return $doc;
+        // ── Transport metadata ──
+        if ( $item !== null ) {
+            $meta = [
+                'id'           => (string) ( $item['id'] ?? '' ),
+                'state'        => (string) ( $item['state'] ?? 'RECEIVED' ),
+                'direction'    => (string) ( $item['direction'] ?? 'INBOUND' ),
+                'created_at'   => (string) ( $item['created_at'] ?? null ),
+                'ubl_name'     => $document_id . '.xml',
+            ];
+        } else {
+            $doc = $api->document( $document_id );
+            if ( is_wp_error( $doc ) ) {
+                self::mark_failed( $document_id, $doc->get_error_message(), false );
+                return $doc;
+            }
+            $meta = [
+                'id'           => (string) ( $doc['id'] ?? $document_id ),
+                'state'        => (string) ( $doc['state'] ?? 'RECEIVED' ),
+                'direction'    => (string) ( $doc['direction'] ?? 'INBOUND' ),
+                'created_at'   => (string) ( $doc['created_at'] ?? null ),
+                'ubl_name'     => $document_id . '.xml',
+            ];
         }
 
-        $existing = Peppol::find_existing_document( $doc );
-        if ( $existing ) {
-            $doc['id'] = $existing->document_id;
+        // FAILED: geen UBL ophalen; bestaand mark_failed()-gedrag intact.
+        if ( $meta['state'] === 'FAILED' ) {
+            self::mark_failed( $document_id, __( 'e-invoice.be kon het inkomende document niet verwerken.', 'eme-accounting' ) );
+            return true;
         }
 
-        $row_id = Peppol::upsert_document( $doc );
+        // ── UBL download ──
+        $ubl_meta = $api->ubl( $document_id );
+        if ( is_wp_error( $ubl_meta ) ) {
+            $row_id = self::row_id_for_document( $document_id );
+            if ( $row_id > 0 ) {
+                self::set_row_error( $row_id, $ubl_meta->get_error_message() );
+            } else {
+                self::ensure_error_row( $document_id, $ubl_meta->get_error_message() );
+            }
+            return $ubl_meta;
+        }
+
+        $url = (string) ( $ubl_meta['signed_url'] ?? '' );
+        if ( $url === '' ) {
+            $row_id = self::row_id_for_document( $document_id );
+            if ( $row_id > 0 ) {
+                self::set_row_error( $row_id, __( 'Geen UBL-download-URL ontvangen.', 'eme-accounting' ) );
+            } else {
+                self::ensure_error_row( $document_id, __( 'Geen UBL-download-URL ontvangen.', 'eme-accounting' ) );
+            }
+            return new \WP_Error( 'peppol_no_ubl_url', __( 'Geen UBL-download-URL ontvangen.', 'eme-accounting' ) );
+        }
+
+        $name = Peppol::s( $ubl_meta['file_name'] ?? $document_id . '.xml', 255 );
+        if ( pathinfo( $name, PATHINFO_EXTENSION ) === '' ) {
+            $name .= '.xml';
+        }
+        $meta['ubl_name'] = $name;
+
+        $bytes = $api->download_file( $url );
+        if ( is_wp_error( $bytes ) ) {
+            $row_id = self::row_id_for_document( $document_id );
+            if ( $row_id > 0 ) {
+                self::set_row_error( $row_id, $bytes->get_error_message() );
+            } else {
+                self::ensure_error_row( $document_id, $bytes->get_error_message() );
+            }
+            return $bytes;
+        }
+
+        // ── Centrale import via UBL-parser ──
+        $row_id = Peppol::import_ubl( $bytes, $meta );
         if ( is_wp_error( $row_id ) ) {
+            $existing = self::row_id_for_document( $document_id );
+            if ( $existing > 0 ) {
+                self::set_row_error( $existing, $row_id->get_error_message() );
+            } else {
+                self::ensure_error_row( $document_id, $row_id->get_error_message() );
+            }
             return $row_id;
         }
 
-        // A successful metadata fetch clears an earlier error; a failing
-        // UBL/attachment download below can set it again.
+        // Succes: foutstatus wissen.
         global $wpdb;
         $wpdb->update(
             $wpdb->prefix . Peppol::TABLE,
@@ -727,146 +801,43 @@ class PeppolEInvoice {
             [ 'id' => (int) $row_id, 'processing_status' => 'error' ]
         );
 
-        self::ensure_ubl( (int) $row_id, $document_id, $api );
-        self::ensure_attachments( (int) $row_id, $document_id, $api );
-
         return true;
     }
 
-    private static function ensure_ubl( int $row_id, string $document_id, PeppolEInvoiceApi $api ): void {
-        if ( Peppol::get_attachments()->get_files( $row_id, Peppol::TYPE, 'ubl' ) ) {
-            return;
-        }
-
-        // When the XML is not kept, the first line info is the only thing we
-        // need from the UBL. Skip the download once we already have it.
-        if ( ! Peppol::store_xml_enabled() ) {
-            global $wpdb;
-            $info = $wpdb->get_var( $wpdb->prepare(
-                "SELECT extracted_info FROM `{$wpdb->prefix}" . Peppol::TABLE . "` WHERE id = %d",
-                $row_id
-            ) );
-            if ( is_string( $info ) && $info !== '' ) {
-                return;
-            }
-        }
-
-        $meta = $api->ubl( $document_id );
-        if ( is_wp_error( $meta ) ) {
-            self::set_row_error( $row_id, $meta->get_error_message() );
-            return;
-        }
-
-        $url = (string) ( $meta['signed_url'] ?? '' );
-        if ( $url === '' ) {
-            self::set_row_error( $row_id, __( 'Geen UBL-download-URL ontvangen.', 'eme-accounting' ) );
-            return;
-        }
-
-        $name = Peppol::s( $meta['file_name'] ?? $document_id . '.xml', 255 );
-        if ( pathinfo( $name, PATHINFO_EXTENSION ) === '' ) {
-            $name .= '.xml';
-        }
-
-        $bytes = $api->download_file( $url );
-        if ( is_wp_error( $bytes ) ) {
-            self::set_row_error( $row_id, $bytes->get_error_message() );
-            return;
-        }
-
-        $info = Peppol::first_item_name_from_xml( $bytes );
-        if ( $info !== '' ) {
-            global $wpdb;
-            $wpdb->update(
-                $wpdb->prefix . Peppol::TABLE,
-                [ 'extracted_info' => $info ],
-                [ 'id' => $row_id ]
-            );
-        }
-
-        if ( ! Peppol::store_xml_enabled() ) {
-            // The signed UBL stays at the Peppol provider; only the parsed
-            // metadata is kept locally.
-            return;
-        }
-
-        if ( Peppol::get_attachments()->store_bytes( $row_id, Peppol::TYPE, 'ubl', $name, $bytes, [ 'xml' ] ) === false ) {
-            self::set_row_error( $row_id, __( 'UBL kon niet op schijf worden bewaard.', 'eme-accounting' ) );
-        }
+    /**
+     * Row id for a document_id, or 0 when not yet stored.
+     */
+    private static function row_id_for_document( string $document_id ): int {
+        global $wpdb;
+        return (int) $wpdb->get_var( $wpdb->prepare(
+            "SELECT id FROM `" . $wpdb->prefix . Peppol::TABLE . "` WHERE document_id = %s",
+            $document_id
+        ) );
     }
 
-    private static function ensure_attachments( int $row_id, string $document_id, PeppolEInvoiceApi $api ): void {
+    /**
+     * Ensure a minimal error row exists for a document_id and set its error
+     * message. Used when UBL download/parse fails before import_ubl can
+     * create the row.
+     */
+    private static function ensure_error_row( string $document_id, string $message ): void {
         global $wpdb;
         $table = $wpdb->prefix . Peppol::TABLE;
-        $row   = $wpdb->get_row( $wpdb->prepare( "SELECT attachments_json FROM `{$table}` WHERE id = %d", $row_id ) );
-
-        $old     = $row && $row->attachments_json ? json_decode( (string) $row->attachments_json, true ) : [];
-        $old     = is_array( $old ) ? $old : [];
-        $old_map = [];
-        foreach ( $old as $att ) {
-            if ( ! empty( $att['id'] ) ) {
-                $old_map[ (string) $att['id'] ] = $att;
-            }
-        }
-
-        $local_files = [];
-        foreach ( Peppol::get_attachments()->get_files( $row_id, Peppol::TYPE, '' ) as $file ) {
-            $local_files[ $file['field_name'] ] = true;
-        }
-
-        $list = $api->attachments( $document_id );
-        if ( is_wp_error( $list ) ) {
-            self::set_row_error( $row_id, $list->get_error_message() );
+        $existing = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM `{$table}` WHERE document_id = %s", $document_id ) );
+        if ( $existing > 0 ) {
+            self::set_row_error( $existing, $message );
             return;
         }
-        if ( ! is_array( $list ) || ! $list ) {
-            return;
-        }
-
-        $changed = false;
-        foreach ( $list as &$att ) {
-            $att_id = Peppol::s( $att['id'] ?? '', 64 );
-            if ( $att_id !== '' && isset( $old_map[ $att_id ]['_local'] ) ) {
-                $att['_local'] = $old_map[ $att_id ]['_local'];
-            }
-            if ( ! empty( $att['_local'] ) && isset( $local_files[ $att['_local'] ] ) ) {
-                continue;
-            }
-
-            $url = (string) ( $att['file_url'] ?? '' );
-            if ( $url === '' ) {
-                continue;
-            }
-            $name = Peppol::s( $att['file_name'] ?? ( 'attachment-' . $att_id ), 255 );
-            if ( pathinfo( $name, PATHINFO_EXTENSION ) === '' ) {
-                continue;
-            }
-
-            $key   = ( ( $att['file_type'] ?? '' ) === 'application/pdf' ) ? 'pdf' : 'att';
-            $bytes = $api->download_file( $url );
-            if ( is_wp_error( $bytes ) ) {
-                self::set_row_error( $row_id, $bytes->get_error_message() );
-                continue;
-            }
-
-            $stored = Peppol::get_attachments()->store_bytes( $row_id, Peppol::TYPE, $key, $name, $bytes );
-            if ( $stored === false ) {
-                self::set_row_error( $row_id, sprintf(
-                    /* translators: %s: filename */
-                    __( 'Bijlage %s kon niet op schijf worden bewaard.', 'eme-accounting' ),
-                    $name
-                ) );
-                continue;
-            }
-            $att['_local']       = $stored;
-            $local_files[ $stored ] = true;
-            $changed             = true;
-        }
-        unset( $att );
-
-        if ( $changed ) {
-            $wpdb->update( $table, [ 'attachments_json' => wp_json_encode( $list ) ], [ 'id' => $row_id ] );
-        }
+        $wpdb->insert( $table, [
+            'document_id'       => Peppol::s( $document_id, 64 ),
+            'direction'         => 'INBOUND',
+            'peppol_status'     => '',
+            'currency'          => 'EUR',
+            'processing_status' => 'error',
+            'last_error'        => $message,
+            'received_at'       => gmdate( 'Y-m-d H:i:s' ),
+            'fetched_at'        => gmdate( 'Y-m-d H:i:s' ),
+        ] );
     }
 
     /* ------------------------------------------------------------------

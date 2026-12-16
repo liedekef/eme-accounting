@@ -10,7 +10,7 @@ use EventsMadeEasy\ImapClient;
  * Optional IMAP ingestion for Peppol documents forwarded by mail.
  *
  * Mails should contain the UBL XML and optionally a PDF. Documents are stored in
- * the same inbox table as the e-invoice.be API, keyed by the UBL UUID.
+ * the same inbox table as the e-invoice.be API, keyed by a hash of the UBL XML.
  *
  * By default the mailbox is only ever read (EXAMINE, BODY.PEEK): nothing is
  * flagged or moved. When imap_delete_after_parse is enabled, messages whose
@@ -24,7 +24,6 @@ class PeppolImap {
 
     const CRON_POLL = 'eme_accounting_peppol_imap_poll';
     const LOCK_NAME = 'emeacc_peppol_imap_poll_';
-    const MAX_XML   = 5242880;
 
     /** Max XML files per upload request. */
     const MAX_UPLOAD_FILES = 20;
@@ -303,7 +302,7 @@ class PeppolImap {
                 $detail[] = $name . ': ' . __( 'upload mislukt', 'eme-accounting' );
                 continue;
             }
-            if ( (int) filesize( $tmp ) > self::MAX_XML ) {
+            if ( (int) filesize( $tmp ) > Peppol::MAX_XML ) {
                 $total['errors']++;
                 $detail[] = $name . ': ' . __( 'bestand is te groot', 'eme-accounting' );
                 continue;
@@ -312,9 +311,6 @@ class PeppolImap {
             $xml    = (string) file_get_contents( $tmp );
             $result = self::import_attachments(
                 [ [ 'name' => $name, 'mime' => 'application/xml', 'contents' => $xml ] ],
-                'upload',
-                'upload-' . substr( hash( 'sha256', $xml ), 0, 16 ),
-                '',
                 gmdate( 'Y-m-d H:i:s' )
             );
             foreach ( $total as $key => $value ) {
@@ -328,11 +324,6 @@ class PeppolImap {
 
     private static function process_message( ImapClient $client, int $uid ): array {
         $raw_header = (string) $client->fetch_header( $uid );
-        $message_id = trim( self::header_value( $raw_header, 'Message-ID' ) );
-        if ( $message_id === '' ) {
-            $message_id = 'message-' . $uid;
-        }
-        $subject = self::decode_header_value( self::header_value( $raw_header, 'Subject' ) );
         $date    = (int) strtotime( self::header_value( $raw_header, 'Date' ) );
         $date    = $date > 0 ? gmdate( 'Y-m-d H:i:s', $date ) : gmdate( 'Y-m-d H:i:s' );
 
@@ -341,65 +332,36 @@ class PeppolImap {
             return [ 'processed' => 0, 'skipped' => 0, 'errors' => 1 ];
         }
 
-        return self::import_attachments( $attachments, 'imap', $message_id, $subject, $date );
+        return self::import_attachments( $attachments, $date );
     }
 
     /**
-     * Import the UBL XML attachments of one source (a mail or an upload),
-     * together with its other attachments (PDF, ...). Idempotent.
+     * Import the UBL XML attachments of one source (a mail or an upload).
+     * Other attachments (PDF, ...) are ignored: the PDF is embedded in the UBL.
+     * Idempotent.
      *
      * @param array[] $attachments Each: name, mime, contents.
      * @return array{processed:int, skipped:int, errors:int, detail:string[]}
      */
-    private static function import_attachments( array $attachments, string $source, string $source_id, string $subject, string $date ): array {
+    private static function import_attachments( array $attachments, string $date ): array {
         $result = [ 'processed' => 0, 'skipped' => 0, 'errors' => 0, 'detail' => [] ];
 
-        $xml_files   = array_values( array_filter( $attachments, static function ( array $file ): bool {
-            return self::is_xml_attachment( $file );
-        } ) );
-        $other_files = array_values( array_filter( $attachments, static function ( array $file ): bool {
-            return ! self::is_xml_attachment( $file );
-        } ) );
-
+        $xml_files = array_filter( $attachments, static fn ( array $file ): bool => self::is_xml_attachment( $file ) );
         if ( ! $xml_files ) {
             $result['skipped'] = 1;
             return $result;
         }
 
-        $meta = [];
-        foreach ( $attachments as $index => $file ) {
-            $meta[] = [
-                'id'        => $source_id . '-' . $index,
-                'file_name' => $file['name'],
-                'file_type' => $file['mime'],
-            ];
-        }
-
-        $files = [];
-        foreach ( $other_files as $file ) {
-            $files[] = [
-                'name'     => $file['name'],
-                'contents' => $file['contents'],
-                'key'      => $file['mime'] === 'application/pdf' ? 'pdf' : 'att',
-            ];
-        }
-
         foreach ( $xml_files as $xml_file ) {
-            $doc = self::parse_ubl( $xml_file['contents'] );
-            if ( is_wp_error( $doc ) ) {
-                $result['errors']++;
-                $result['detail'][] = $xml_file['name'] . ': ' . $doc->get_error_message();
-                continue;
-            }
+            $meta = [
+                // Peppol BIS has no document UUID: the same XML always maps to the same id.
+                'id'         => 'imap-' . substr( hash( 'sha256', $xml_file['contents'] ), 0, 40 ),
+                'state'      => 'RECEIVED',
+                'created_at' => $date,
+                'ubl_name'   => $xml_file['name'],
+            ];
 
-            $doc['created_at']   = $date;
-            $doc['attachments']  = $meta;
-            $doc['ubl_name']     = $xml_file['name'];
-            $doc['_source']      = $source;
-            $doc['_message_id']  = $source_id;
-            $doc['_subject']     = $subject;
-
-            $stored = Peppol::import_external_document( $doc, $xml_file['contents'], $files );
+            $stored = Peppol::import_ubl( $xml_file['contents'], $meta );
             if ( is_wp_error( $stored ) ) {
                 $result['errors']++;
                 $result['detail'][] = $xml_file['name'] . ': ' . $stored->get_error_message();
@@ -500,7 +462,8 @@ class PeppolImap {
             }
             $name = trim( basename( str_replace( '\\', '/', rawurldecode( self::decode_header_value( $name ) ) ) ) );
 
-            if ( $name === '' && ! in_array( $mime, [ 'application/xml', 'text/xml', 'application/pdf' ], true ) ) {
+            // Only the UBL XML matters (a PDF is embedded in it): don't download other parts.
+            if ( ! self::is_xml_attachment( [ 'name' => $name, 'mime' => $mime ] ) ) {
                 continue;
             }
 
@@ -515,15 +478,12 @@ class PeppolImap {
                 continue;
             }
 
-            if ( str_starts_with( $mime, 'text/' ) && $mime !== 'text/xml' ) {
-                $body = self::to_utf8( $body, self::content_type_param( $part_header, 'charset' ) );
-            }
             if ( strlen( $body ) > 10485760 ) {
                 continue;
             }
 
             if ( $name === '' ) {
-                $name = $mime === 'application/pdf' ? 'attachment.pdf' : 'document.xml';
+                $name = 'document.xml';
             }
 
             $out[] = [
@@ -614,221 +574,9 @@ class PeppolImap {
         return $body;
     }
 
-    private static function to_utf8( string $body, string $charset ): string {
-        if ( $charset === '' || strtoupper( $charset ) === 'UTF-8' ) {
-            return $body;
-        }
-        if ( function_exists( 'mb_convert_encoding' ) ) {
-            $converted = @mb_convert_encoding( $body, 'UTF-8', $charset );
-            if ( is_string( $converted ) ) {
-                return $converted;
-            }
-        }
-        return $body;
-    }
-
     private static function is_xml_attachment( array $file ): bool {
         $name = strtolower( (string) ( $file['name'] ?? '' ) );
         $mime = strtolower( (string) ( $file['mime'] ?? '' ) );
         return pathinfo( $name, PATHINFO_EXTENSION ) === 'xml' || in_array( $mime, [ 'application/xml', 'text/xml' ], true );
-    }
-
-    /* ------------------------------------------------------------------
-     * UBL
-     * ------------------------------------------------------------------ */
-
-    private static function parse_ubl( string $xml ) {
-        if ( $xml === '' || strlen( $xml ) > self::MAX_XML ) {
-            return new \WP_Error( 'peppol_ubl_size', __( 'De XML-bijlage is leeg of te groot.', 'eme-accounting' ) );
-        }
-
-        $dom  = new \DOMDocument();
-        $prev = libxml_use_internal_errors( true );
-        $ok   = $dom->loadXML( $xml, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_COMPACT );
-        libxml_clear_errors();
-        libxml_use_internal_errors( $prev );
-
-        if ( ! $ok || ! $dom->documentElement ) {
-            return new \WP_Error( 'peppol_ubl_invalid', __( 'De XML-bijlage is geen geldige UBL.', 'eme-accounting' ) );
-        }
-
-        $root_name = strtolower( (string) $dom->documentElement->localName );
-        if ( ! in_array( $root_name, [ 'invoice', 'creditnote' ], true ) ) {
-            return new \WP_Error( 'peppol_ubl_type', __( 'De XML-bijlage is geen UBL-factuur of -creditnota.', 'eme-accounting' ) );
-        }
-
-        $xpath = new \DOMXPath( $dom );
-        $root  = $dom->documentElement;
-
-        $profile   = self::text( $xpath, './*[local-name()="CustomizationID"]', $root ) . ' ' . self::text( $xpath, './*[local-name()="ProfileID"]', $root );
-        $self_bill = stripos( $profile, 'self' ) !== false && stripos( $profile, 'bill' ) !== false;
-        $is_credit = $root_name === 'creditnote';
-
-        $supplier = self::first( $xpath, './*[local-name()="AccountingSupplierParty"]/*[local-name()="Party"]', $root );
-        $customer = self::first( $xpath, './*[local-name()="AccountingCustomerParty"]/*[local-name()="Party"]', $root );
-
-        $total_node = self::first( $xpath, './*[local-name()="LegalMonetaryTotal"]', $root );
-        $line_total = self::money( $xpath, './*[local-name()="LineExtensionAmount"]', $total_node );
-        $tax_total  = self::money( $xpath, './*[local-name()="TaxTotal"]/*[local-name()="TaxAmount"]', $root );
-        $tax_incl   = self::money( $xpath, './*[local-name()="TaxInclusiveAmount"]', $total_node );
-        $payable_raw = self::text( $xpath, './*[local-name()="PayableAmount"]', $total_node );
-        $has_payable = is_numeric( $payable_raw );
-        $payable     = $has_payable ? (float) $payable_raw : 0.0;
-
-        $items  = self::items( $xpath, $root, $root_name );
-        $taxes  = self::taxes( $xpath, $root );
-        $uuid   = self::text( $xpath, './*[local-name()="UUID"]', $root );
-        $uuid   = preg_replace( '/[^A-Za-z0-9-]/', '', $uuid );
-        $doc_id = $uuid !== '' ? 'imap-' . $uuid : 'imap-' . substr( hash( 'sha256', $xml ), 0, 40 );
-
-        if ( $line_total === 0.0 ) {
-            foreach ( $items as $item ) {
-                $line_total += (float) ( $item['line_total'] ?? 0 );
-            }
-        }
-        if ( $tax_total === 0.0 ) {
-            foreach ( $taxes as $tax ) {
-                $tax_total += (float) ( $tax['amount'] ?? 0 );
-            }
-        }
-
-        $invoice_total = $tax_incl !== 0.0 ? $tax_incl : $line_total + $tax_total;
-        if ( $invoice_total === 0.0 && $has_payable ) {
-            $invoice_total = $payable;
-        }
-        $amount_due = $has_payable ? $payable : $invoice_total;
-
-        $payment = self::first( $xpath, './*[local-name()="PaymentMeans"]', $root );
-        $iban    = $payment ? self::text( $xpath, './/*[local-name()="PayeeFinancialAccount"]/*[local-name()="ID"]', $payment ) : '';
-        $reference = $payment ? self::text( $xpath, './*[local-name()="PaymentID"]', $payment ) : '';
-        $terms   = $payment ? self::text( $xpath, './*[local-name()="PaymentTerms"]/*[local-name()="Note"]', $root ) : '';
-
-        return [
-            'id'                 => mb_substr( $doc_id, 0, 64 ),
-            'direction'          => 'INBOUND',
-            'state'              => 'RECEIVED',
-            'document_type'      => $is_credit
-                ? ( $self_bill ? 'SELFBILLING_CREDIT_NOTE' : 'CREDIT_NOTE' )
-                : ( $self_bill ? 'SELFBILLING_INVOICE' : 'INVOICE' ),
-            'invoice_id'         => self::text( $xpath, './*[local-name()="ID"]', $root ),
-            'invoice_date'       => self::text( $xpath, './*[local-name()="IssueDate"]', $root ),
-            'due_date'           => self::text( $xpath, './*[local-name()="DueDate"]', $root ),
-            'currency'           => self::text( $xpath, './*[local-name()="DocumentCurrencyCode"]', $root ) ?: 'EUR',
-            'purchase_order'     => self::text( $xpath, './/*[local-name()="OrderReference"]/*[local-name()="ID"]', $root ),
-            'vendor_name'        => self::party_name( $xpath, $supplier ),
-            'vendor_tax_id'      => $supplier ? self::text( $xpath, './/*[local-name()="PartyTaxScheme"]/*[local-name()="CompanyID"]', $supplier ) : '',
-            'vendor_company_id'  => $supplier ? self::text( $xpath, './/*[local-name()="PartyLegalEntity"]/*[local-name()="CompanyID"]', $supplier ) : '',
-            'vendor_email'       => $supplier ? self::text( $xpath, './/*[local-name()="Contact"]/*[local-name()="ElectronicMail"]', $supplier ) : '',
-            'vendor_address'     => self::party_address( $xpath, $supplier ),
-            'customer_name'      => self::party_name( $xpath, $customer ),
-            'customer_tax_id'    => $customer ? self::text( $xpath, './/*[local-name()="PartyTaxScheme"]/*[local-name()="CompanyID"]', $customer ) : '',
-            'customer_company_id'=> $customer ? self::text( $xpath, './/*[local-name()="PartyLegalEntity"]/*[local-name()="CompanyID"]', $customer ) : '',
-            'subtotal'           => round( $line_total, 2 ),
-            'total_tax'          => round( $tax_total, 2 ),
-            'invoice_total'      => round( $invoice_total, 2 ),
-            'amount_due'         => round( $amount_due, 2 ),
-            'payment_details'    => [ [ 'iban' => $iban, 'payment_reference' => $reference ] ],
-            'payment_terms'      => $terms,
-            'note'               => self::text( $xpath, './*[local-name()="Note"]', $root ),
-            'items'              => $items,
-            'tax_details'        => $taxes,
-        ];
-    }
-
-    private static function first( \DOMXPath $xpath, string $expression, ?\DOMNode $context = null ): ?\DOMNode {
-        $nodes = $context ? $xpath->query( $expression, $context ) : $xpath->query( $expression );
-        return $nodes && $nodes->length ? $nodes->item( 0 ) : null;
-    }
-
-    private static function text( \DOMXPath $xpath, string $expression, ?\DOMNode $context = null ): string {
-        $node = self::first( $xpath, $expression, $context );
-        return $node ? trim( $node->textContent ) : '';
-    }
-
-    private static function money( \DOMXPath $xpath, string $expression, ?\DOMNode $context = null ): float {
-        $value = self::text( $xpath, $expression, $context );
-        return $value !== '' && is_numeric( $value ) ? (float) $value : 0.0;
-    }
-
-    private static function party_name( \DOMXPath $xpath, ?\DOMNode $party ): string {
-        if ( ! $party ) {
-            return '';
-        }
-        foreach ( [
-            './/*[local-name()="PartyName"]/*[local-name()="Name"]',
-            './/*[local-name()="PartyLegalEntity"]/*[local-name()="RegistrationName"]',
-            './*[local-name()="Name"]',
-        ] as $expression ) {
-            $value = self::text( $xpath, $expression, $party );
-            if ( $value !== '' ) {
-                return $value;
-            }
-        }
-        return '';
-    }
-
-    private static function party_address( \DOMXPath $xpath, ?\DOMNode $party ): string {
-        if ( ! $party ) {
-            return '';
-        }
-        $address = self::first( $xpath, './/*[local-name()="PostalAddress"]', $party );
-        $parts   = [];
-        foreach ( [
-            './*[local-name()="StreetName"]',
-            './*[local-name()="AdditionalStreetName"]',
-            './*[local-name()="BuildingNumber"]',
-            './*[local-name()="PostalZone"]',
-            './*[local-name()="CityName"]',
-            './*[local-name()="CountrySubentity"]',
-            './*[local-name()="Country"]/*[local-name()="IdentificationCode"]',
-        ] as $expression ) {
-            $value = self::text( $xpath, $expression, $address );
-            if ( $value !== '' ) {
-                $parts[] = $value;
-            }
-        }
-        return implode( ', ', $parts );
-    }
-
-    private static function items( \DOMXPath $xpath, \DOMNode $root, string $root_name ): array {
-        $expression = $root_name === 'creditnote'
-            ? './*[local-name()="CreditNoteLine"]'
-            : './*[local-name()="InvoiceLine"]';
-        $nodes = $xpath->query( $expression, $root );
-        $items = [];
-
-        foreach ( $nodes ?: [] as $line ) {
-            $quantity = self::text( $xpath, './*[local-name()="InvoicedQuantity"]', $line );
-            if ( $quantity === '' ) {
-                $quantity = self::text( $xpath, './*[local-name()="CreditedQuantity"]', $line );
-            }
-            $items[] = [
-                'id'          => self::text( $xpath, './*[local-name()="ID"]', $line ),
-                'name'        => self::text( $xpath, './/*[local-name()="Item"]/*[local-name()="Name"]', $line ),
-                'description' => self::text( $xpath, './/*[local-name()="Item"]/*[local-name()="Description"]', $line ),
-                'quantity'    => $quantity !== '' && is_numeric( $quantity ) ? (float) $quantity : 0,
-                'unit_price'  => self::money( $xpath, './/*[local-name()="Price"]/*[local-name()="PriceAmount"]', $line ),
-                'line_total'  => self::money( $xpath, './*[local-name()="LineExtensionAmount"]', $line ),
-                'vat_rate'    => self::money( $xpath, './/*[local-name()="ClassifiedTaxCategory"]/*[local-name()="Percent"]', $line ),
-            ];
-        }
-
-        return $items;
-    }
-
-    private static function taxes( \DOMXPath $xpath, \DOMNode $root ): array {
-        $nodes = $xpath->query( './*[local-name()="TaxTotal"]/*[local-name()="TaxSubtotal"]', $root );
-        $taxes = [];
-
-        foreach ( $nodes ?: [] as $node ) {
-            $taxes[] = [
-                'category'       => self::text( $xpath, './/*[local-name()="TaxCategory"]/*[local-name()="ID"]', $node ),
-                'rate'           => self::money( $xpath, './/*[local-name()="TaxCategory"]/*[local-name()="Percent"]', $node ),
-                'taxable_amount' => self::money( $xpath, './*[local-name()="TaxableAmount"]', $node ),
-                'amount'         => self::money( $xpath, './*[local-name()="TaxAmount"]', $node ),
-            ];
-        }
-
-        return $taxes;
     }
 }
