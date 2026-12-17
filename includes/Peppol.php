@@ -45,6 +45,7 @@ class Peppol {
         add_action( 'wp_ajax_eme_accounting_peppol_book',    [ __CLASS__, 'ajax_book' ] );
         add_action( 'wp_ajax_eme_accounting_peppol_link',    [ __CLASS__, 'ajax_link_journal' ] );
         add_action( 'wp_ajax_eme_accounting_peppol_unlink',  [ __CLASS__, 'ajax_unlink' ] );
+        add_action( 'wp_ajax_eme_accounting_peppol_mark_manual_paid', [ __CLASS__, 'ajax_mark_manual_paid' ] );
         add_action( 'wp_ajax_eme_accounting_peppol_xml_pdf', [ __CLASS__, 'ajax_download_xml_pdf' ] );
 
         add_action( 'eme_accounting_journal_deleted', [ __CLASS__, 'on_journal_deleted' ] );
@@ -471,6 +472,37 @@ class Peppol {
         wp_send_json_success( [ 'booking_status' => 'unbooked' ] );
     }
 
+    public static function ajax_mark_manual_paid(): void {
+        check_ajax_referer( 'eme_accounting_nonce', 'nonce' );
+        Capabilities::require_manage_ajax( 'peppol' );
+        global $wpdb;
+
+        $id  = (int) eme_sanitize_request( $_POST['id'] ?? 0 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        $row = self::get_document_row( $id );
+        if ( ! $row ) {
+            wp_send_json_error( __( 'Document niet gevonden.', 'eme-accounting' ) );
+        }
+        if ( (string) $row->processing_status === 'deleted' ) {
+            wp_send_json_error( __( 'Dit document is verwijderd. Zet het eerst terug.', 'eme-accounting' ) );
+        }
+        if ( ! empty( $row->journal_id ) ) {
+            wp_send_json_error( __( 'Dit document is al geboekt.', 'eme-accounting' ) );
+        }
+
+        $table = $wpdb->prefix . self::TABLE;
+        $updated = $wpdb->query( $wpdb->prepare(
+            "UPDATE `{$table}`
+             SET processing_status = 'man_paid'
+             WHERE id = %d",
+            $id
+        ) );
+        if ( $updated === false ) {
+            wp_send_json_error( __( 'Markeren als manueel betaald mislukt.', 'eme-accounting' ) );
+        }
+
+        wp_send_json_success( [ 'status' => 'man_paid' ] );
+    }
+
     /* ------------------------------------------------------------------
      * Attachments (dispatched from Journal)
      * ------------------------------------------------------------------ */
@@ -703,6 +735,9 @@ class Peppol {
         }
         if ( ! empty( $row->journal_id ) ) {
             return ! empty( $row->journal_is_reconciled ) ? 'booked_paid' : 'booked';
+        }
+        if ( (string) ( $row->processing_status ?? '' ) === 'man_paid' ) {
+            return 'man_paid';
         }
         if ( (string) ( $row->processing_status ?? '' ) === 'error' ) {
             return 'error';

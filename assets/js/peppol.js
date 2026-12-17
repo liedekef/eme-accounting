@@ -63,6 +63,9 @@
         if (status === 'booked_paid') {
             return '<span class="eme-acc-tag eme-acc-reconciled">Geboekt en betaald</span>';
         }
+        if (status === 'man_paid') {
+            return '<span class="eme-acc-tag eme-acc-reconciled">Manueel betaald</span>';
+        }
         if (status === 'autom_paid') {
             return '<span class="eme-acc-tag eme-acc-reconciled">Automatisch betaald</span>';
         }
@@ -289,6 +292,9 @@
                 statusHtml += ' <button type="button" class="button button-small peppol-unlink">Ontkoppel</button>';
             }
         } else if (cfg.canManage) {
+            if (data.status === 'new') {
+                statusHtml += ' <button type="button" class="button button-small peppol-mark-manual-paid">Zet op Manueel betaald</button>';
+            }
             statusHtml += ' <button type="button" class="button button-small peppol-book-open">Boek naar dagboek</button>';
             if (data.booking_status === 'unbooked' && data.processing_status !== 'deleted') {
                 const matchCount = Array.isArray(data.booking_candidates) ? data.booking_candidates.length : 0;
@@ -596,6 +602,18 @@
         const bookOpen = e.target.closest('.peppol-book-open');
         if (bookOpen && detailRow) {
             openBookingForm(detailRow);
+            return;
+        }
+
+        const markManualPaid = e.target.closest('.peppol-mark-manual-paid');
+        if (markManualPaid && detailRow) {
+            markManualPaid.disabled = true;
+            post('eme_accounting_peppol_mark_manual_paid', { id: detailRow.id }).then(function (r) {
+                markManualPaid.disabled = false;
+                if (!r.success) { alert(r.data || 'Fout'); return; }
+                if (table) table.reload();
+                openDetail(detailRow.id);
+            });
             return;
         }
 

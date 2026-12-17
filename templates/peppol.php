@@ -132,7 +132,8 @@ foreach ( EMEAccounting\Accounts::get_all() as $acc ) {
     <select id="peppol-status-filter">
         <option value=""><?php esc_html_e( 'Alle statussen', 'eme-accounting' ); ?></option>
         <option value="new"><?php esc_html_e( 'Nieuw', 'eme-accounting' ); ?></option>
-        <option value="autom_paid"><?php esc_html_e( 'Automatisch betaald (niets openstaand)', 'eme-accounting' ); ?></option>
+        <option value="man_paid"><?php esc_html_e( 'Manueel betaald', 'eme-accounting' ); ?></option>
+        <option value="autom_paid"><?php esc_html_e( 'Automatisch betaald', 'eme-accounting' ); ?></option>
         <option value="booked"><?php esc_html_e( 'Geboekt, nog niet betaald', 'eme-accounting' ); ?></option>
         <option value="booked_paid"><?php esc_html_e( 'Geboekt en betaald', 'eme-accounting' ); ?></option>
         <option value="error"><?php esc_html_e( 'Fout', 'eme-accounting' ); ?></option>
