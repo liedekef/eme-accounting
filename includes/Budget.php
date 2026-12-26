@@ -331,8 +331,27 @@ class Budget {
         $options->set( 'isRemoteEnabled', false );
         $options->set( 'defaultFont', 'helvetica' );
 
+        $config      = \EMEVzw\Config::get();
+        $footer_left = trim( ( $config->vzw_name ?? '' ) . ' ' . ( $config->vzw_legal_short_form ?? 'VZW' ) );
+
         $dompdf = new \Dompdf\Dompdf( $options );
         $dompdf->load_html( $html );
+        $dompdf->setCallbacks( [
+            [
+                'event' => 'end_document',
+                'f'     => function ( int $page_number, int $page_count, $canvas, $font_metrics ) use ( $footer_left ) {
+                    $font   = 'helvetica';
+                    $size   = 8;
+                    $color  = [ 0.4, 0.4, 0.4 ];
+                    $margin = 28.35;
+                    $y      = $canvas->get_height() - 24;
+                    $canvas->text( $margin, $y, $footer_left, $font, $size, $color );
+                    $page_text = sprintf( 'Pagina %d van %d', $page_number, $page_count );
+                    $width     = $font_metrics->getTextWidth( $page_text, $font, $size );
+                    $canvas->text( $canvas->get_width() - $margin - $width, $y, $page_text, $font, $size, $color );
+                },
+            ],
+        ] );
         $dompdf->render();
 
         $name = $type === 'budget_filled' ? 'Begroting_met_ingevulde_bedragen_' . $year : 'Begroting_' . $year;

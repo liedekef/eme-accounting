@@ -22,6 +22,7 @@ $vertegenwoordigers = EMEVzw\Config::get_legal_representatives();
 
 ?>
 <style>
+  @page { margin: 0 0 16mm 0; }
   * { box-sizing: border-box; }
   body { font-family: Helvetica, Arial, sans-serif; font-size: 9pt; color: #000; margin: 0; padding: 0; }
 
