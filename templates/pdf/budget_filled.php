@@ -115,7 +115,7 @@ $vertegenwoordigers = EMEVzw\Config::get_legal_representatives();
         ?>
             <tr>
                 <td><?php echo esc_html( $row['code'] . ' - ' . $row['name'] ); ?></td>
-                <td class="amount"><?php echo esc_html( $row['budget'] > 0 ? $fmt->formatCurrency( $row['budget'], $currency ) : '' ); ?></td>
+                <td class="amount"><?php echo esc_html( $fmt->formatCurrency( $row['budget'], $currency ) ); ?></td>
                 <td class="amount"><?php echo esc_html( $fmt->formatCurrency( $row['actual'], $currency ) ); ?></td>
                 <td class="amount <?php echo $row['variance'] >= 0 ? 'balance-positive' : 'balance-negative'; ?>">
                     <?php echo esc_html( $fmt->formatCurrency( $row['variance'], $currency ) ); ?>
@@ -151,7 +151,7 @@ $vertegenwoordigers = EMEVzw\Config::get_legal_representatives();
         ?>
             <tr>
                 <td><?php echo esc_html( $row['code'] . ' - ' . $row['name'] ); ?></td>
-                <td class="amount"><?php echo esc_html( $row['budget'] > 0 ? $fmt->formatCurrency( $row['budget'], $currency ) : '' ); ?></td>
+                <td class="amount"><?php echo esc_html( $fmt->formatCurrency( $row['budget'], $currency ) ); ?></td>
                 <td class="amount"><?php echo esc_html( $fmt->formatCurrency( $row['actual'], $currency ) ); ?></td>
                 <td class="amount <?php echo $row['variance'] >= 0 ? 'balance-positive' : 'balance-negative'; ?>">
                     <?php echo esc_html( $fmt->formatCurrency( $row['variance'], $currency ) ); ?>
