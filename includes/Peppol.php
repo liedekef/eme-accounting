@@ -175,8 +175,7 @@ class Peppol {
             $records[]                 = $row;
         }
 
-        wp_send_json( [
-            'Result'           => 'OK',
+        wp_send_json_success( [
             'Records'          => $records,
             'TotalRecordCount' => $total,
         ] );

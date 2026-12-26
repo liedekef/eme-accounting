@@ -188,6 +188,7 @@
             toolbarreset: true,
             actions: {
                 listAction: ajaxUrl + '?action=eme_accounting_list_vol&nonce=' + nonce,
+                deleteAction: ajaxUrl + '?action=eme_accounting_delete_vol&nonce=' + nonce,
             },
             listQueryParams: function () { return { year: currentVolYear() }; },
             fields: {
@@ -246,9 +247,6 @@
                         let html = '';
                         if (r.status === 'proposed') {
                             html += `<button type="button" class="button button-small emeacc-vol-confirm-row" data-id="${esc(String(r.id))}">${esc(i18n.vol_confirm || 'Bevestig')}</button> `;
-                            html += `<button type="button" class="button button-small emeacc-vol-delete" data-id="${esc(String(r.id))}">${esc(i18n.vol_ignore || 'Negeer')}</button>`;
-                        } else {
-                            html += `<button type="button" class="button button-small emeacc-vol-delete" data-confirm="1" data-id="${esc(String(r.id))}">${esc(i18n.vol_delete || 'Verwijder')}</button>`;
                         }
                         // store record for confirm-row action
                         setTimeout(() => {

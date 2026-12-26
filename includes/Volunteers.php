@@ -634,7 +634,6 @@ class Volunteers {
         if ( ! Capabilities::can_view( 'volunteers' ) ) {
             wp_send_json_error( __( 'Geen toegang.', 'eme-accounting' ) );
         }
-        header( 'Content-type: application/json; charset=utf-8' );
 
         $args = [
             'year' => isset( $_POST['year'] ) ? (int) $_POST['year'] : (int) current_time( 'Y' ),
@@ -679,8 +678,7 @@ class Volunteers {
             ];
         }
 
-        print wp_json_encode( [ 'Result' => 'OK', 'Records' => $records, 'TotalRecordCount' => $total ] );
-        wp_die();
+        wp_send_json_success( [ 'Records' => $records, 'TotalRecordCount' => $total ] );
     }
 
     public static function ajax_list_totals(): void {
@@ -688,7 +686,6 @@ class Volunteers {
         if ( ! Capabilities::can_view( 'volunteers' ) ) {
             wp_send_json_error( __( 'Geen toegang.', 'eme-accounting' ) );
         }
-        header( 'Content-type: application/json; charset=utf-8' );
 
         $year     = isset( $_POST['year'] ) ? (int) $_POST['year'] : (int) current_time( 'Y' );
         $limit    = function_exists( 'eme_get_ftable_limit' ) ? eme_get_ftable_limit() : '';
@@ -732,8 +729,7 @@ class Volunteers {
             ];
         }
 
-        print wp_json_encode( [ 'Result' => 'OK', 'Records' => $records, 'TotalRecordCount' => self::count_year_totals( $year ) ] );
-        wp_die();
+        wp_send_json_success( [ 'Records' => $records, 'TotalRecordCount' => self::count_year_totals( $year ) ] );
     }
 
     public static function ajax_import_tasks(): void {

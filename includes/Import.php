@@ -184,7 +184,7 @@ class Import {
         }
 
         $total = (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$wpdb->prefix}emeacc_import_log`" ); //phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-        wp_send_json( [ 'Result' => 'OK', 'Records' => $rows, 'TotalRecordCount' => $total ] );
+        wp_send_json_success( [ 'Records' => $rows, 'TotalRecordCount' => $total ] );
     }
 
     /**
@@ -196,12 +196,12 @@ class Import {
         Capabilities::require_manage_ajax( 'import' );
         $log_id = (int) eme_sanitize_request( $_POST['import_log_id'] ?? $_GET['import_log_id'] ?? 0 ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
         if ( ! $log_id ) {
-            wp_send_json( [ 'Result' => 'ERROR', 'Message' => 'Missing import_log_id' ] );
+            wp_send_json_error( 'Missing import_log_id' );
         }
         $limit  = eme_get_ftable_limit() ?: '';
         $lines = self::get_all_lines( $log_id, $limit );
         $total = self::count_lines( $log_id );
-        wp_send_json( [ 'Result' => 'OK', 'Records' => $lines, 'TotalRecordCount' => $total ] );
+        wp_send_json_success( [ 'Records' => $lines, 'TotalRecordCount' => $total ] );
     }
 
     /**
@@ -220,8 +220,7 @@ class Import {
         if ( $id > 0 ) {
             self::delete_log( $id );
         }
-        // Return ftable-compatible response (deleteAction expects Result: OK)
-        wp_send_json( [ 'Result' => 'OK' ] );
+        wp_send_json_success();
     }
 
     /* ------------------------------------------------------------------

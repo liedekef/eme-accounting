@@ -148,9 +148,10 @@ Two levels per page: `emeacc_view_<page>` and `emeacc_manage_<page>` (`includes/
 - `templates/settings.php` is the only page that POSTs from a template, and it uses **five separate nonces**
   (`eme_accounting_settings`, `emeacc_access_save`, `emeacc_weekly_rebuild`, `emeacc_rebuild_totals`,
   `emeacc_vat_rates`). Don't reuse the AJAX nonce there.
-- List endpoints feeding **ftable** must answer `{Result:'OK', Records:[...], TotalRecordCount:N}` and use
+- List endpoints feeding **ftable** must use `wp_send_json_success( [ 'Records' => [...], 'TotalRecordCount' => N ] )` (or `wp_send_json_error( ... )` on failure) and use
   `eme_get_ftable_limit()` / `eme_get_ftable_orderby()` (they read the `jtStartIndex` / `jtPageSize` /
-  `jtSorting` request params). Other endpoints answer `{success, data}` via `wp_send_json_success/error`.
+  `jtSorting` request params). ftable also accepts the legacy `{Result:'OK', Records:[...], TotalRecordCount:N}`
+  format. Other endpoints answer `{success, data}` via `wp_send_json_success/error`.
 - CSV and PDF endpoints stream directly with `header()` + `exit`; they do **not** use `wp_send_json_*`.
 
 ## JavaScript conventions

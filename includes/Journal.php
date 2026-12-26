@@ -423,7 +423,7 @@ class Journal {
         if ( is_wp_error( $result ) ) {
             wp_send_json_error( $result->get_error_message() );
         }
-        wp_send_json( [ 'Result' => 'OK' ] );
+        wp_send_json_success();
     }
 
     /**
@@ -509,10 +509,7 @@ class Journal {
 
         $formatter = new \NumberFormatter('nl_BE', \NumberFormatter::CURRENCY);
 
-        header( 'Content-type: application/json; charset=utf-8' );
-
         $result = [
-            'Result'           => 'OK',
             'Records'          => [],
             'TotalRecordCount' => 0,
         ];
@@ -572,8 +569,7 @@ class Journal {
             ];
         }
 
-        print wp_json_encode( $result );
-        wp_die();
+        wp_send_json_success( $result );
     }
 
     /**
