@@ -293,12 +293,15 @@ class Budget {
         ];
     }
 
-    public static function generate_pdf_html( int $year ): string {
+    public static function generate_pdf_html( int $year, string $type = 'budget' ): string {
+        if ( ! in_array( $type, [ 'budget', 'budget_filled' ], true ) ) {
+            $type = 'budget';
+        }
         $data   = self::get_budget_data( $year );
         $config = \EMEVzw\Config::get();
 
         ob_start();
-        include EME_ACCOUNTING_DIR . 'templates/pdf/budget.php';
+        include EME_ACCOUNTING_DIR . 'templates/pdf/' . $type . '.php';
         return ob_get_clean();
     }
 
@@ -307,7 +310,11 @@ class Budget {
         Capabilities::require_view_ajax( 'budget' );
 
         $year = (int) eme_sanitize_request( $_GET['year'] ?? gmdate( 'Y' ) ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-        $html = self::generate_pdf_html( $year );
+        $type = eme_sanitize_request( $_GET['type'] ?? 'budget' ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        if ( ! in_array( $type, [ 'budget', 'budget_filled' ], true ) ) {
+            $type = 'budget';
+        }
+        $html = self::generate_pdf_html( $year, $type );
 
         if ( empty( $html ) ) {
             wp_send_json_error();
@@ -328,7 +335,8 @@ class Budget {
         $dompdf->load_html( $html );
         $dompdf->render();
 
-        $dompdf->stream( 'Begroting_' . $year . '.pdf', [ 'Attachment' => true ] );
+        $name = $type === 'budget_filled' ? 'Begroting_met_ingevulde_bedragen_' . $year : 'Begroting_' . $year;
+        $dompdf->stream( $name . '.pdf', [ 'Attachment' => true ] );
         exit;
     }
 }

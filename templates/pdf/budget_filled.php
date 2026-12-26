@@ -82,7 +82,7 @@ $vertegenwoordigers = EMEVzw\Config::get_legal_representatives();
         <?php echo esc_html( $court ); ?>
     </p>
 
-    <div class="doc-title">Boekjaar <?php echo esc_html( $year ); ?> Begroting
+    <div class="doc-title">Boekjaar <?php echo esc_html( $year ); ?> Begroting met ingevulde bedragen
     </div>
 
     <?php
@@ -109,7 +109,9 @@ $vertegenwoordigers = EMEVzw\Config::get_legal_representatives();
             </tr>
         </thead>
         <tbody>
-        <?php foreach ( $income_rows as $row ): ?>
+        <?php foreach ( $income_rows as $row ): 
+                if ($row['budget'] == 0 && $row['actual'] == 0) continue;
+        ?>
             <tr>
                 <td><?php echo esc_html( $row['code'] . ' - ' . $row['name'] ); ?></td>
                 <td class="amount"><?php echo esc_html( $row['budget'] > 0 ? $fmt->formatCurrency( $row['budget'], $currency ) : '' ); ?></td>
@@ -143,7 +145,9 @@ $vertegenwoordigers = EMEVzw\Config::get_legal_representatives();
             </tr>
         </thead>
         <tbody>
-        <?php foreach ( $expense_rows as $row ): ?>
+        <?php foreach ( $expense_rows as $row ):
+                if ($row['budget'] == 0 && $row['actual'] == 0) continue;
+        ?>
             <tr>
                 <td><?php echo esc_html( $row['code'] . ' - ' . $row['name'] ); ?></td>
                 <td class="amount"><?php echo esc_html( $row['budget'] > 0 ? $fmt->formatCurrency( $row['budget'], $currency ) : '' ); ?></td>

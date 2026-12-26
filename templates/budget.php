@@ -66,8 +66,11 @@ $fmt = fn( float $v ) => $formatter->formatCurrency( $v, $currency );
     </label>
     <?php endif; ?>
 
-    <button type="button" class="button button-primary btn-budget-export-pdf" data-year="<?php echo esc_attr( $year ); ?>">
-        <?php esc_html_e( 'Download PDF', 'eme-accounting' ); ?>
+    <button type="button" class="button btn-budget-export-pdf" data-year="<?php echo esc_attr( $year ); ?>" data-type="budget">
+        <?php esc_html_e( 'PDF begroting', 'eme-accounting' ); ?>
+    </button>
+    <button type="button" class="button button-primary btn-budget-export-pdf" data-year="<?php echo esc_attr( $year ); ?>" data-type="budget_filled">
+        <?php esc_html_e( 'PDF begroting met ingevulde bedragen', 'eme-accounting' ); ?>
     </button>
 </div>
 
@@ -197,7 +200,9 @@ if ( $all_budget_years ):
             <a href="<?php echo esc_url( admin_url( 'admin.php?page=emeaccounting-budget&year=' . (int) $row->fiscal_year ) ); ?>"
                class="button button-small"><?php esc_html_e( 'Bewerk', 'eme-accounting' ); ?></a>
             <button type="button" class="button button-small btn-budget-export-pdf"
-                    data-year="<?php echo (int) $row->fiscal_year; ?>"><?php esc_html_e( 'PDF', 'eme-accounting' ); ?></button>
+                    data-year="<?php echo (int) $row->fiscal_year; ?>" data-type="budget"><?php esc_html_e( 'PDF begroting', 'eme-accounting' ); ?></button>
+            <button type="button" class="button button-small btn-budget-export-pdf"
+                    data-year="<?php echo (int) $row->fiscal_year; ?>" data-type="budget_filled"><?php esc_html_e( 'PDF met ingevulde bedragen', 'eme-accounting' ); ?></button>
             <button type="button" class="button button-small eme-acc-delete-budget"
                     data-year="<?php echo (int) $row->fiscal_year; ?>">✕</button>
         </td>

@@ -608,7 +608,8 @@ function initSnapSelectRemote(selector, options = {}) {
 
     function handleBudgetExportPDF(btn, e) {
         const year = btn.dataset.year;
-        const query = `action=eme_accounting_download_budget&nonce=${nonce}&year=${year}`;
+        const type = btn.dataset.type || 'budget';
+        const query = `action=eme_accounting_download_budget&nonce=${nonce}&year=${year}&type=${type}`;
         window.location.href = `${ajaxUrl}?${query}`;
     }
 
