@@ -449,7 +449,7 @@ class FiscalYear {
             wp_send_json_error( $result->get_error_message() );
         }
 
-        wp_send_json_success( [ 'message' => __( 'Boekjaar opgeslagen.', 'eme-accounting' ) ] );
+        wp_send_json_success( __( 'Boekjaar opgeslagen.', 'eme-accounting' ) );
     }
 
     public static function ajax_close(): void {
@@ -481,7 +481,7 @@ class FiscalYear {
                 $formatter->formatCurrency( abs( $year_result ), $config->currency )
             );
 
-        wp_send_json_success( [ 'message' => __( 'Boekjaar afgesloten.', 'eme-accounting' ), 'result' => $label ] );
+        wp_send_json_success( __( 'Boekjaar afgesloten.', 'eme-accounting' ) . ' ' . $label );
     }
 
     public static function ajax_reopen(): void {
@@ -498,7 +498,7 @@ class FiscalYear {
             wp_send_json_error( $result->get_error_message() );
         }
 
-        wp_send_json_success( [ 'message' => __( 'Boekjaar heropend.', 'eme-accounting' ) ] );
+        wp_send_json_success( __( 'Boekjaar heropend.', 'eme-accounting' ) );
     }
 
     public static function ajax_delete(): void {
@@ -515,7 +515,7 @@ class FiscalYear {
             wp_send_json_error( $result->get_error_message() );
         }
 
-        wp_send_json_success( [ 'message' => __( 'Boekjaar verwijderd.', 'eme-accounting' ) ] );
+        wp_send_json_success( __( 'Boekjaar verwijderd.', 'eme-accounting' ) );
     }
 
     public static function ajax_check(): void {
