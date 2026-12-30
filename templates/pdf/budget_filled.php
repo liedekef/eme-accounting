@@ -6,7 +6,7 @@ $vzw_name   = $config->vzw_name ?? '';
 $vzw_form   = $config->vzw_legal_short_form ?? 'VZW';
 $vzw_number = $config->vzw_number ?? '';
 $street     = trim( ( $config->street ?? '' ) . ' ' . ( $config->house_number ?? '' ) );
-if (!empty($config->bus)) {
+if (!empty($config->house_bus)) {
     $street .= ' bus ' . $config->house_bus;
 }
 $postal     = trim( ( $config->postal_code ?? '' ) . ' ' . ( $config->city ?? '' ) );
@@ -79,7 +79,7 @@ $vertegenwoordigers = EMEVzw\Config::get_legal_representatives();
         Ondernemingsnr. <?php echo esc_html( $vzw_number ); ?>
     </p>
     <p class="vzw-subtitle">
-        <?php echo esc_url( $website ); ?> | <?php echo esc_html( $email ); ?><br>
+        <?php echo esc_html( implode( ' | ', array_filter( [ $website, $email ] ) ) ); ?><br>
         <?php echo esc_html( $court ); ?>
     </p>
 
