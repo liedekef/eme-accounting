@@ -6,6 +6,8 @@
     const cfg     = window.emeAccountingPeppol || {};
     const ajaxUrl = cfg.ajaxUrl || emeAccounting.ajaxUrl;
     const nonce   = cfg.nonce || emeAccounting.nonce;
+    // wp_localize_script casts scalars to strings, so "0" would be truthy.
+    const canManage = cfg.canManage === true || cfg.canManage === 1 || cfg.canManage === '1';
 
     // esc() expects a string; JSON values can be numbers, null or undefined.
     function E(value) { return esc(value === null || value === undefined ? '' : String(value)); }
@@ -195,10 +197,10 @@
                     display: function (data) {
                         const record = data.record;
                         let html = actionButton('peppol-view', 'view', record.id, 'Details bekijken');
-                        if (Number(record.payment_qr_available) && record.processing_status !== 'deleted') {
+                        if (canManage && Number(record.payment_qr_available) && record.processing_status !== 'deleted') {
                             html += ' ' + actionButton('peppol-qr', 'qr', record.id, 'Betaal met QR-code');
                         }
-                        if (cfg.canManage) {
+                        if (canManage) {
                             if (record.processing_status === 'deleted') {
                                 html += ' ' + actionButton('peppol-restore', 'restore', record.id, 'Terugzetten');
                                 html += ' ' + actionButton('peppol-hard-delete', 'trash', record.id, 'Definitief verwijderen');
@@ -206,7 +208,7 @@
                                 html += ' ' + actionButton('peppol-delete', 'trash', record.id, 'Verwijderen');
                             }
                         }
-                        if (record.processing_status === 'error') {
+                        if (canManage && record.processing_status === 'error') {
                             html += ' <button type="button" class="button button-small peppol-retry" data-id="' +
                                 E(record.id) + '">Opnieuw</button>';
                         }
@@ -288,10 +290,10 @@
             statusHtml += ' <a href="' + E(data.journal_edit_url) + '">Open boeking #' + E(data.journal_id) + '</a>';
         }
         if (data.booking_status !== 'unbooked') {
-            if (cfg.canManage) {
+            if (canManage) {
                 statusHtml += ' <button type="button" class="button button-small peppol-unlink">Ontkoppel</button>';
             }
-        } else if (cfg.canManage) {
+        } else if (canManage) {
             if (data.status === 'new') {
                 statusHtml += ' <button type="button" class="button button-small peppol-mark-manual-paid">Zet op Manueel betaald</button>';
             }
@@ -383,11 +385,11 @@
         detailTitle.textContent = (data.invoice_id || data.document_id || 'Document') +
             (data.vendor_name ? ' – ' + data.vendor_name : '');
 
-        detailRetry.style.display = data.processing_status === 'error' ? '' : 'none';
+        if (detailRetry) detailRetry.style.display = (canManage && data.processing_status === 'error') ? '' : 'none';
         const isDeleted = data.processing_status === 'deleted';
-        if (detailDelete) detailDelete.style.display = (!cfg.canManage || isDeleted) ? 'none' : '';
-        if (detailRestore) detailRestore.style.display = (cfg.canManage && isDeleted) ? '' : 'none';
-        if (detailHardDelete) detailHardDelete.style.display = (cfg.canManage && isDeleted) ? '' : 'none';
+        if (detailDelete) detailDelete.style.display = (!canManage || isDeleted) ? 'none' : '';
+        if (detailRestore) detailRestore.style.display = (canManage && isDeleted) ? '' : 'none';
+        if (detailHardDelete) detailHardDelete.style.display = (canManage && isDeleted) ? '' : 'none';
 
         detail.style.display = '';
         const scrollTarget = (showQr && document.getElementById('peppol-qr-box')) || detail;

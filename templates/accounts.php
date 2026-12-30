@@ -6,6 +6,7 @@ $accounts = EMEAccounting\Accounts::get_all();
 $formatter = new NumberFormatter('nl_BE',  NumberFormatter::CURRENCY);
 $config =  \EMEVzw\Config::get();
 $currency  = $config->currency;
+$can_manage = EMEAccounting\Capabilities::can_manage( 'accounts' );
 
 ?>
 <div class="wrap eme-acc-wrap">
@@ -31,10 +32,12 @@ $currency  = $config->currency;
 </div>
     <div class="eme-acc-field"><label for="description"><?php esc_html_e( 'Omschrijving', 'eme-accounting' ); ?></label><textarea id="description" name="description"></textarea></div>
 </div>
+<?php if ( $can_manage ): ?>
 <p>
     <button type="submit" class="button button-primary submit-btn"><?php esc_html_e( 'Opslaan', 'eme-accounting' ); ?></button>
     <button type="button" id="eme-acc-account-cancel" class="button" style="display:none"><?php esc_html_e( 'Annuleren', 'eme-accounting' ); ?></button>
 </p>
+<?php endif; ?>
 </fieldset>
 </form>
 
@@ -59,6 +62,7 @@ $currency  = $config->currency;
     <td><?php echo esc_html( $a->opening_date ?? '' ); ?></td>
     <td class="amount <?php echo $balance >= 0 ? '' : 'negative'; ?>"><?php echo esc_html( $formatter->formatCurrency( $balance, $currency) ); ?></td>
     <td>
+        <?php if ( $can_manage ): ?>
         <button class="button button-small eme-acc-edit-account"
                 data-id="<?php echo (int) $a->id; ?>"
                 data-name="<?php echo esc_attr( $a->name ); ?>"
@@ -69,8 +73,11 @@ $currency  = $config->currency;
                 data-sort-order="<?php echo (int) $a->sort_order; ?>"
                 data-is-active="<?php echo (int) $a->is_active; ?>"
                 data-description="<?php echo esc_attr( $a->description ?? '' ); ?>"><?php esc_html_e( 'Bewerk', 'eme-accounting' ); ?></button>
+        <?php endif; ?>
         <a href="<?php echo esc_url( admin_url( 'admin.php?page=emeaccounting-journal&account_id=' . $a->id ) ); ?>" class="button button-small"><?php esc_html_e( 'Boekingen', 'eme-accounting' ); ?></a>
+        <?php if ( $can_manage ): ?>
         <button class="button button-small eme-acc-delete-account" data-id="<?php echo (int) $a->id; ?>"><?php esc_html_e( 'Verwijder', 'eme-accounting' ); ?></button>
+        <?php endif; ?>
     </td>
 </tr>
 <?php endforeach; ?>

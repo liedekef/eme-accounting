@@ -28,7 +28,9 @@ foreach ( EMEAccounting\Accounts::get_all() as $acc ) {
 <div class="notice notice-warning">
     <p>
         <?php esc_html_e( 'Er is nog geen Peppol-bron ingesteld. Configureer een API-key voor e-invoice.be of een e-mailbox voordat je documenten kan ophalen.', 'eme-accounting' ); ?>
+        <?php if ($can_manage): ?>
         <a href="<?php echo esc_url( admin_url( 'admin.php?page=emeaccounting-settings&tab=peppol' ) ); ?>"><?php esc_html_e( 'Naar de Peppol-instellingen', 'eme-accounting' ); ?></a>
+        <?php endif; ?>
     </p>
 </div>
 <?php endif; ?>
@@ -150,10 +152,12 @@ foreach ( EMEAccounting\Accounts::get_all() as $acc ) {
     <h2 id="peppol-detail-title"><?php esc_html_e( 'Documentdetails', 'eme-accounting' ); ?></h2>
     <p>
         <button type="button" id="peppol-detail-close" class="button"><?php esc_html_e( '↑ Sluit', 'eme-accounting' ); ?></button>
+        <?php if ( $can_manage ): ?>
         <a href="#" id="peppol-detail-retry" class="button" style="display:none"><?php esc_html_e( 'Opnieuw ophalen', 'eme-accounting' ); ?></a>
         <button type="button" id="peppol-detail-delete" class="button" style="display:none"><?php esc_html_e( 'Verwijderen', 'eme-accounting' ); ?></button>
         <button type="button" id="peppol-detail-restore" class="button" style="display:none"><?php esc_html_e( 'Terugzetten', 'eme-accounting' ); ?></button>
         <button type="button" id="peppol-detail-hard-delete" class="button" style="display:none"><?php esc_html_e( 'Definitief verwijderen', 'eme-accounting' ); ?></button>
+        <?php endif; ?>
     </p>
     <div id="peppol-detail-body"></div>
 </div>

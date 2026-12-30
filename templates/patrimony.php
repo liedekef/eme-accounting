@@ -6,6 +6,7 @@ $year         = isset( $_GET['year'] ) ? (int) $_GET['year'] : (int) gmdate( 'Y'
 $p            = EMEAccounting\Patrimony::get( $year );
 $all_records  = EMEAccounting\Patrimony::get_all();
 $fiscal_years = EMEAccounting\FiscalYear::get_all();
+$can_manage   = EMEAccounting\Capabilities::can_manage( 'patrimony' );
 if (empty($fiscal_years)) {
     echo '<div class="notice notice-error"><p>'
         . esc_html__( 'Maak eerst een boekjaar aan.', 'eme-accounting' )
@@ -52,6 +53,7 @@ if (!$p->id)
 </div>
 
 <form id="eme-acc-patrimony-form">
+<fieldset <?php echo $form_disabled; //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 <input type="hidden" name="year" value="<?php echo esc_attr( $year ); ?>">
 
 <!-- ══════════════════════════════════════════════════════════════════
@@ -267,6 +269,7 @@ if (!$p->id)
         <input type="text" name="notes" value="<?php echo $p && property_exists($p, 'notes')? esc_attr( $p->notes ) : ''; ?>" style="width:100%">
     </div>
 </div>
+<?php if ( $can_manage ): ?>
 <p>
     <button type="submit" class="button button-primary submit-btn"><?php esc_html_e( 'Opslaan', 'eme-accounting' ); ?></button>
     <?php if ( $p && $p->id): ?>
@@ -276,8 +279,10 @@ if (!$p->id)
     </button>
     <?php endif; ?>
 </p>
+<?php endif; ?>
 </div>
 
+</fieldset>
 </form>
 
 <!-- ══════════════════════════════════════════════════════════════════
@@ -310,10 +315,14 @@ if (!$p->id)
             <?php echo $rec->status === 'final' ? esc_html__( 'Definitief', 'eme-accounting' ) : esc_html__( 'Concept', 'eme-accounting' ); ?>
         </span></td>
         <td>
+            <?php if ( $can_manage ): ?>
             <a href="<?php echo esc_url( admin_url( 'admin.php?page=emeaccounting-patrimony&year=' . (int) $rec->fiscal_year ) ); ?>"
                class="button button-small"><?php esc_html_e( 'Bewerk', 'eme-accounting' ); ?></a>
+            <?php endif; ?>
             <button type="button" class="button button-small btn-patrimony-export-pdf" data-year="<?php echo (int) $rec->fiscal_year; ?>"><?php esc_html_e( 'PDF', 'eme-accounting' ); ?></button>
+            <?php if ( $can_manage ): ?>
             <button type="button" class="button button-small eme-acc-delete-patrimony" data-id="<?php echo (int) $rec->id; ?>">✕</button>
+            <?php endif; ?>
         </td>
     </tr>
     <?php endforeach; ?>

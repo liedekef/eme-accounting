@@ -11,6 +11,8 @@ $totals     = EMEAccounting\Journal::get_totals( [ 'fiscal_year' => $year ] );
 $accounts   = EMEAccounting\Accounts::get_all();
 $recent     = EMEAccounting\Journal::get_entries( [ 'fiscal_year' => $year ], '', 'LIMIT 10' );
 $fiscal_years = EMEAccounting\FiscalYear::get_all();
+$can_book_journal = EMEAccounting\Capabilities::can_manage( 'journal' );
+$can_import        = EMEAccounting\Capabilities::can_manage( 'import' );
 if (empty($fiscal_years)) {
     echo '<div class="notice notice-error"><p>'
         . esc_html__( 'Maak eerst een boekjaar aan.', 'eme-accounting' )
@@ -38,12 +40,16 @@ if (empty($fiscal_years)) {
         </select>
         </label>
         <div class="spacer"></div>
+        <?php if ( $can_book_journal ): ?>
         <a href="<?php echo esc_url( admin_url( 'admin.php?page=emeaccounting-journal' ) ); ?>" class="button button-primary">
             + <?php esc_html_e( 'Nieuwe boeking', 'eme-accounting' ); ?>
         </a>
+        <?php endif; ?>
+        <?php if ( $can_import ): ?>
         <a href="<?php echo esc_url( admin_url( 'admin.php?page=emeaccounting-import' ) ); ?>" class="button">
             <?php esc_html_e( 'Bankimport', 'eme-accounting' ); ?>
         </a>
+        <?php endif; ?>
     </div>
 
     <!-- KPI Cards -->

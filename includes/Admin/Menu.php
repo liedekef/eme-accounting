@@ -44,8 +44,10 @@ class Menu {
         $subpages = [
             [ 'emeaccounting', __( 'Dashboard', 'eme-accounting' ), 'dashboard', [ __CLASS__, 'page_dashboard' ] ],
             [ 'emeaccounting-journal', __( 'Dagboek', 'eme-accounting' ), 'journal', [ __CLASS__, 'page_journal' ] ],
-            [ 'emeaccounting-import',  __( 'Import / Reconciliatie', 'eme-accounting' ), 'import', [ __CLASS__, 'page_import' ] ],
         ];
+        if ( Capabilities::can_manage( 'import' ) ) {
+            $subpages[] = [ 'emeaccounting-import', __( 'Import / Reconciliatie', 'eme-accounting' ), 'import', [ __CLASS__, 'page_import' ] ];
+        }
 
         if ( $show_peppol ) {
             $subpages[] = [ 'emeaccounting-peppol', __( 'Peppol inbox', 'eme-accounting' ), 'peppol', [ __CLASS__, 'page_peppol' ] ];
