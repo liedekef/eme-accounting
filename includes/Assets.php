@@ -75,9 +75,9 @@ class Assets {
                 'processing'     => __( 'Bezig…', 'eme-accounting' ),
                 'error'          => __( 'Er is een fout opgetreden.', 'eme-accounting' ),
                 // translators: %s is the fiscal year.
-                'confirmClose'   => __( 'Boekjaar %s afsluiten? Dit kan niet ongedaan gemaakt worden.', 'eme-accounting' ),
+                'confirmClose'   => __( 'Boekjaar %s afsluiten?', 'eme-accounting' ),
                 // translators: %s is the fiscal year.
-                'confirmReopen'  => __( 'Boekjaar %s heropenen? De afsluitboekingen worden verwijderd.', 'eme-accounting' ),
+                'confirmReopen'  => __( 'Boekjaar %s heropenen? Eventuele afsluitboekingen worden verwijderd.', 'eme-accounting' ),
                 // translators: %s is the fiscal year.
                 'confirmDelete'   => __( 'Boekjaar %s verwijderen?', 'eme-accounting' ),
                 'translate_fdateformat'        => get_option( 'date_format' ),
